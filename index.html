@@ -146,7 +146,7 @@ const day=d=>{const[y,m,x]=d.split('-');return Date.UTC(y,m-1,x||1)/864e5};
 const ym=d=>d.slice(0,4)+'년 '+ +d.slice(5,7)+'월';
 const norm=s=>s.toLowerCase().replace(/\s/g,'');
 const CO={'11650':'#7a52e8','11680':'#2468f2','11710':'#0b9c7a','11440':'#d9480f','11170':'#c2258c','11200':'#8a6d00'};
-const ALIAS={마래푸:'마포래미안푸르지오',경자:'경희궁자이',아리팍:'아크로리버파크',래대팰:'래미안대치팰리스',래퍼:'래미안퍼스티지',반자:'반포자이',원베:'래미안원베일리'};
+const ALIAS={마래푸:'마포래미안푸르지오',아리팍:'아크로리버파크',래대팰:'래미안대치팰리스',래퍼:'래미안퍼스티지',반자:'반포자이',원베:'래미안원베일리'};
 const PERS=[['6개월',6],['1년',12],['3년',36],['10년',120]];
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()});
 get('data/index.json').then(start).catch(e=>{console.error(e);$('lead').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
