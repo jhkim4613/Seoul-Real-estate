@@ -1,4 +1,4 @@
-"""국토교통부 실거래가에서 서초구, 강남구, 송파구의 아파트 매매를 모두 받아 data/ 에 저장합니다.
+"""국토교통부 실거래가에서 아래 GU 에 적은 구의 아파트 매매를 모두 받아 data/ 에 저장합니다.
   data/index.json          단지 목록과 평형별 요약 (첫 화면용)
   data/<구>-<동>.json       동별 거래 전체 (단지 화면용)
 인증키는 환경변수 DATA_GO_KR_KEY 에서 읽습니다. 이 파일에 키를 적지 마세요.
@@ -9,7 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
 URL = os.environ.get("API_URL") or "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev"
-GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구"}   # 구를 늘리려면 여기에 추가
+# 구를 늘리려면 여기에 추가. 새로 넣은 구만 다음 실행 때 10년 치를 받습니다
+GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구"}
 OUT = "data"
 YEARS = 10       # 보관할 기간
 AGAIN = 13       # 매일 다시 받는 최근 개월 수 (늦은 신고와 취소 반영)
@@ -113,30 +114,35 @@ def main():
     except (OSError, ValueError):
         old = {}
     need = months(today, YEARS * 12 + 1)
-    full = old.get("since", "999999") > need[0] or {g["id"] for g in old.get("gu", [])} != set(GU)
-    yms = need if full else months(today, AGAIN)
-    start = f"{yms[0][:4]}-{yms[0][4:]}-01"
+    recent = months(today, AGAIN)
+    redo = old.get("since", "999999") > need[0]               # 보관 기간을 늘렸거나 첫 실행
+    have = set() if redo else {g["id"] for g in old.get("gu", [])}
+    plan = {g: recent if g in have else need for g in GU}      # 구별로 받을 달
     if rebuild:
-        if not old:
-            stop("저장된 자료가 없습니다.")
-        full, yms, start = False, [], "9999"
+        if have != set(GU):
+            stop("저장되지 않은 구가 있습니다. --rebuild 없이 실행하세요.")
+        plan = {g: [] for g in GU}
         today = dt.date.fromisoformat(old["updated"])
-    print(f"{len(GU)}개 구, {len(yms)}개월 치를 받습니다.", flush=True)
+    for g in GU:
+        print(f"{GU[g]}: {len(plan[g])}개월 치를 받습니다.", flush=True)
 
     dongs, info = {}, {}                       # 동 코드: 이름 / 단지 id: [이름, 동 코드, 준공]
     deals = collections.defaultdict(list)      # 단지 id: 거래들
-    if not full:
+    if have:
+        keep = {a[0]: a for a in old["apts"] if a[2][:5] in GU}
         dongs = dict(old["dongs"])
-        info = {a[0]: [a[1], a[2], a[3]] for a in old["apts"]}
+        info = {i: [a[1], a[2], a[3]] for i, a in keep.items()}
+        start = "9999" if rebuild else f"{recent[0][:4]}-{recent[0][4:]}-01"
         for p in glob.glob(f"{OUT}/*-*.json"):
             for i, ds in json.load(open(p, encoding="utf-8")).items():
-                deals[i] = [d for d in ds if d[0] < start]
+                if i in keep:
+                    deals[i] = [d for d in ds if d[0] < start]
 
     def job(a):
         rows = [r for r in (parse(a[0], it) for it in fetch(key, *a)) if r]
         return a, rows
 
-    jobs, count, newest = [(g, ym) for ym in yms for g in GU], collections.Counter(), {}
+    jobs, count, newest = [(g, ym) for g in GU for ym in plan[g]], collections.Counter(), {}
     with ThreadPoolExecutor(3) as pool:
         for n, ((g, ym), rows) in enumerate(pool.map(job, jobs), 1):
             count[g] += len(rows)
@@ -183,7 +189,7 @@ def main():
         os.remove(p)
     for dc, a in by_dong.items():   # 거래 한 건이 한 줄
         dump(f"{OUT}/{dc}.json", "{" + ",\n".join(f"{J(i)}:[\n" + ",\n".join(J(d) for d in ds) + "\n]" for i, ds in a.items()) + "}\n")
-    since = need[0] if full else old["since"]
+    since = old["since"] if have else need[0]
     dump(f"{OUT}/index.json", '{"updated":"%s","since":"%s",\n"gu":%s,\n"dongs":%s,\n"apts":[\n%s\n]}\n' % (
         today.isoformat(), since, J(gus), J({k: dongs[k] for k in sorted(by_dong)}), ",\n".join(J(a) for a in apts)))
     for g in GU:
