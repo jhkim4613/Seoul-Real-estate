@@ -169,11 +169,11 @@ def main():
         sizes = collections.defaultdict(list)
         for d in ds:
             sizes[int(d[1])].append(d)
-        # 평형별 요약: [전용 ㎡, 거래 수, 최근 계약일, 층, 억, 직거래, 최고가, 최고가 연월]
+        # 평형별 요약: [전용 ㎡, 거래 수, 최근 계약일, 층, 억, 직거래, 최고가, 최고가 연월, 최근 거래의 정확한 전용면적]
         rows = []
         for s, v in sorted(sizes.items()):
             last, top = v[-1], max(v, key=lambda d: d[3])
-            rows.append([s, len(v), last[0], last[2], last[3], last[4], top[3], top[0][:7]])
+            rows.append([s, len(v), last[0], last[2], last[3], last[4], top[3], top[0][:7], last[1]])
         apts.append([i, *info[i], rows])
 
     # 구별 요약: 전용 84㎡ 최근 3개월 중간값, 같은 집끼리 비교한 분기별 흐름
@@ -183,7 +183,9 @@ def main():
     for g in GU:
         mine = [(i, ds) for i, ds in deals.items() if ds and info[i][1].startswith(g)]
         v = [d[3] for _, ds in mine for d in ds if 84 <= d[1] <= 85 and d[0] >= since3 and not d[4]]
-        gus.append({"id": g, "name": GU[g], "now": [round(median(v), 4) if v else 0, len(v)], "q": price_index(mine)})
+        # 전용면적 1평(3.305785㎡)당 가격: 모든 평형의 최근 3개월 중간값
+        per = [d[3] / d[1] * 3.305785 for _, ds in mine for d in ds if d[0] >= since3 and not d[4]]
+        gus.append({"id": g, "name": GU[g], "now": [round(median(v), 4) if v else 0, len(v)], "py": [round(median(per), 4) if per else 0, len(per)], "q": price_index(mine)})
 
     for p in glob.glob(f"{OUT}/*-*.json"):
         os.remove(p)
