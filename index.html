@@ -47,7 +47,7 @@ svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}
 </style>
 <section class="card" id="trend">
  <h2 id="gt">구별로 이만큼 움직였어요</h2>
- <p class="note" style="margin-top:6px">금액은 전용 84㎡, 평당가는 모든 평형의 최근 3개월 중간값이에요. 등락과 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 구를 누르면 그 구만 또렷하게 보여요.</p>
+ <p class="note" style="margin-top:6px">금액은 전용 84㎡, 전용면적 평당가는 모든 평형의 최근 3개월 중간값이에요. 등락과 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 구를 누르면 그 구만 또렷하게 보여요.</p>
  <div id="gus"></div>
  <svg id="gc" role="img" aria-label="구별 10년 가격 흐름 차트. 첫 분기를 1배로 둠"></svg>
  <a class="link" href="banpo.html">반포 대표 5단지 한눈에 비교하기 <span aria-hidden="true">›</span></a>
@@ -74,7 +74,7 @@ select{appearance:none;width:100%;height:48px;border:0;border-radius:14px;paddin
  <div id="sel">
   <select id="fd" aria-label="동"></select>
   <select id="fs" aria-label="평형"><option value="0,999">모든 평형</option><option value="0,60">전용 60㎡ 미만</option><option value="60,85">전용 60~85㎡</option><option value="85,135">전용 85~135㎡</option><option value="135,999">전용 135㎡ 이상</option></select>
-  <select id="fo" aria-label="정렬"><option value="n">거래 많은 순</option><option value="d">최근 거래순</option><option value="p">가격 높은 순</option><option value="q">가격 낮은 순</option><option value="y">평당가 높은 순</option><option value="f">최고가보다 많이 내린 순</option></select>
+  <select id="fo" aria-label="정렬"><option value="n">거래 많은 순</option><option value="d">최근 거래순</option><option value="p">가격 높은 순</option><option value="q">가격 낮은 순</option><option value="y">전용면적 평당가 높은 순</option><option value="f">최고가보다 많이 내린 순</option></select>
  </div>
  <p class="note" id="n" aria-live="polite"></p>
  <ul class="rows" id="list"></ul>
@@ -126,7 +126,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
 <footer class="card foot">
  <section><h2>숫자를 볼 때 알아두세요</h2><ul>
   <li>층, 향, 조망에 따라 같은 평형도 값이 크게 달라요. 거래가 적은 단지는 한두 건에도 중간값이 움직여요.</li>
-  <li>평당가는 <b>전용면적</b> 1평(3.3㎡)당 가격이에요. 흔히 쓰는 공급면적 기준 평당가보다 높게 나와요. 국토부 자료에는 공급면적이 없어요.</li>
+  <li><b>전용면적 평당가</b>는 전용면적 1평(3.3㎡)당 가격이에요. 흔히 쓰는 공급면적 기준 평당가보다 높게 나와요. 국토부 자료에는 공급면적이 없어요.</li>
   <li>구별 금액은 그때 어떤 단지가 많이 팔렸는지에 따라서도 달라져요. 구끼리 견줄 때는 등락과 차트를 함께 보세요.</li>
   <li>계약 후 30일 안에 신고하기 때문에 최근 한두 달 거래는 더 늘어날 수 있어요.</li>
   <li>정보 제공용이며 매수나 매도 권유가 아니에요.</li></ul></section>
@@ -169,7 +169,7 @@ $('upd').textContent=ym(TO)+' '+ +TO.slice(8)+'일 기준이에요.';
 
 /* ── 구별 흐름 ── */
 let gu='';
-$('gus').innerHTML=D.gu.map(g=>{const e=g.q.at(-1),o=g.q.find(x=>x[0]==e[0].slice(0,4)-1+e[0].slice(4)),r=o?pc(e[1],o[1]):0;return `<button data-g="${g.id}" style="--c:${CO[g.id]}"><span>${esc(g.name)}</span><b>${g.now[1]?eok(g.now[0].toFixed(1)):'거래 없음'}</b>${g.py[1]?`<small class="note">평당 ${pyt(g.py[0])}</small>`:''}<small class="${Math.round(r)?r<0?'down':'up':'note'}">${!o?'':Math.round(r)?'1년 새 '+(r<0?'−':'+')+Math.abs(Math.round(r))+'%':'1년 전과 비슷'}</small></button>`}).join('');
+$('gus').innerHTML=D.gu.map(g=>{const e=g.q.at(-1),o=g.q.find(x=>x[0]==e[0].slice(0,4)-1+e[0].slice(4)),r=o?pc(e[1],o[1]):0;return `<button data-g="${g.id}" style="--c:${CO[g.id]}"><span>${esc(g.name)}</span><b>${g.now[1]?eok(g.now[0].toFixed(1)):'거래 없음'}</b>${g.py[1]?`<small class="note">전용 평당 ${pyt(g.py[0])}</small>`:''}<small class="${Math.round(r)?r<0?'down':'up':'note'}">${!o?'':Math.round(r)?'1년 새 '+(r<0?'−':'+')+Math.abs(Math.round(r))+'%':'1년 전과 비슷'}</small></button>`}).join('');
 function axis(W,H,L,R,T,B,lo,hi,months,unit='억'){ // 눈금과 좌표
  const st=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=5)||100,LO=Math.max(0,Math.floor((lo-(hi-lo)*.08)/st)*st),HI=hi+(hi-LO)*.06+.1;
  const t0=day(back(months)),t1=day(TO),X=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(HI-v)/(HI-LO)*(H-T-B);
@@ -216,7 +216,7 @@ function list(){
  $('trend').hidden=!!raw;
  for(const b of $('fg').children)b.setAttribute('aria-pressed',b.dataset.g==gu);
  $('n').textContent=L.length?`${L.length.toLocaleString('ko')}개 단지예요. 단지마다 거래가 가장 많은 평형의 최근 실거래가를 보여줘요.`+(o=='f'?' 1년 안에 거래가 있고 10년 동안 5건 이상 팔린 평형만 골랐고, 직거래는 뺐어요.':o=='y'?' 1년 안에 거래된 평형만 골랐고, 직거래는 뺐어요.':''):'찾는 단지가 없어요. 이름을 짧게 줄이거나 구와 동을 전체로 바꿔 보세요.';
- $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡</span><span>평당 ${pyt(r.py)}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
+ $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡</span><span>전용 평당 ${pyt(r.py)}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
  $('lm').hidden=L.length<=lim;$('lm').textContent=`더 보기 (${Math.min(lim,L.length)}/${L.length.toLocaleString('ko')})`;
 }
 const again=()=>{lim=30;list()};
@@ -254,7 +254,7 @@ function chart(){
 function deals(){
  const r=inPer().reverse(),top=Math.max(...cur.ds.map(d=>d[3]));
  $('cnt').textContent=PERS.find(p=>p[1]==per)[0]+' '+r.length.toLocaleString('ko')+'건';
- $('tb').innerHTML=r.slice(0,show).map(d=>`<li><div><b>${md(d[0])}</b><span>${d[2]}층, ${d[1]}㎡${d[4]?', 직거래':''}</span><span>평당 ${pyt(per1(d[3],d[1]))}</span></div><div class="r"><b>${eok(d[3])}</b>${vsTop(d[3],top)}</div></li>`).join('')||'<li class="note">이 기간에는 신고된 거래가 없어요. 더 긴 기간을 골라 보세요.</li>';
+ $('tb').innerHTML=r.slice(0,show).map(d=>`<li><div><b>${md(d[0])}</b><span>${d[2]}층, ${d[1]}㎡${d[4]?', 직거래':''}</span><span>전용 평당 ${pyt(per1(d[3],d[1]))}</span></div><div class="r"><b>${eok(d[3])}</b>${vsTop(d[3],top)}</div></li>`).join('')||'<li class="note">이 기간에는 신고된 거래가 없어요. 더 긴 기간을 골라 보세요.</li>';
  $('more').hidden=r.length<=show;$('more').textContent=`더 보기 (${Math.min(show,r.length)}/${r.length})`;
 }
 function period(){
@@ -271,7 +271,7 @@ function size(){
  const r=f&&now/f[1],lo=Math.min(...sp),hi=Math.max(...sp);
  $('kpi').innerHTML=[['최근 거래',lo<hi?+lo.toFixed(2)+'~'+eok(hi):eok(hi),md(l[0])+(same.length>1?' '+same.length+'건':' '+l[2]+'층')],
   ['최근 6개월 중간값',rec.length?eok(now):'거래 없음',rec.length?rec.length+'건 기준':'마지막 거래는 '+ym(l[0])],
-  ['평당가',pyt(rec.length?med(rec.map(d=>per1(d[3],d[1]))):per1(l[3],l[1])),rec.length?'전용면적 기준, 6개월 중간값':'전용면적 기준, 마지막 거래'],
+  ['전용면적 평당가',pyt(rec.length?med(rec.map(d=>per1(d[3],d[1]))):per1(l[3],l[1])),rec.length?'최근 6개월 중간값':'마지막 거래 기준'],
   ['10년 최고가',eok(top[3]),ym(top[0])],
   f&&f[0]<TO.slice(0,4)?[f[0]+'년과 비교하면',r>=2?r.toFixed(1)+'배':(r<1?'−':'+')+Math.abs((r-1)*100).toFixed(0)+'%','그해 중간값 '+eok(f[1])]:['10년 전과 비교','−','비교할 거래가 없어요'],
   ['10년 거래',ds.length.toLocaleString('ko')+'건','이 평형 기준']
@@ -304,7 +304,7 @@ const near=e=>{
  const b=$('ch').getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let m,k=1600;
  for(const p of pts){const q=(p.x-mx)**2+(p.y-my)**2;if(q<k){k=q;m=p}}
  if(!m)return;const r=$('ring');r.setAttribute('cx',m.x);r.setAttribute('cy',m.y);r.setAttribute('visibility','visible');
- $('read').textContent=`${md(m.d[0])} ${m.d[2]}층 ${eok(m.d[3])}${m.d[4]?' (직거래)':''}, 평당 ${pyt(per1(m.d[3],m.d[1]))}`;
+ $('read').textContent=`${md(m.d[0])} ${m.d[2]}층 ${eok(m.d[3])}${m.d[4]?' (직거래)':''}, 전용 평당 ${pyt(per1(m.d[3],m.d[1]))}`;
 };
 $('ch').addEventListener('click',near);$('ch').addEventListener('pointermove',e=>{if(e.pointerType=='mouse')near(e)});
 addEventListener('hashchange',route);
