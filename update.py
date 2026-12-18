@@ -1,8 +1,9 @@
 """국토교통부 실거래가에서 서초구, 강남구, 송파구의 아파트 매매를 모두 받아 data/ 에 저장합니다.
   data/index.json          단지 목록과 평형별 요약 (첫 화면용)
   data/<구>-<동>.json       동별 거래 전체 (단지 화면용)
-인증키는 환경변수 DATA_GO_KR_KEY 에서 읽습니다. 이 파일에 키를 적지 마세요."""
-import collections, datetime as dt, glob, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+인증키는 환경변수 DATA_GO_KR_KEY 에서 읽습니다. 이 파일에 키를 적지 마세요.
+`python3 update.py --rebuild` 는 새로 받지 않고, 저장된 거래로 index.json 만 다시 만듭니다."""
+import collections, datetime as dt, glob, json, math, os, sys, time, urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from statistics import median
@@ -67,6 +68,30 @@ def parse(gu, it):
     return f"{gu}-{g('umdCd') or dong}", dong, g("aptSeq") or f"{gu}-{dong}-{g('aptNm')}", g("aptNm"), int(g("buildYear") or 0), deal
 
 
+def price_index(deals):
+    """같은 단지, 같은 평형끼리 비교한 분기별 가격 흐름 (첫 분기 = 1).
+    어떤 단지가 많이 팔렸는지에 휘둘리지 않도록 log(가격) = 집 효과 + 분기 효과 로 나눈다."""
+    rows = [((i, int(d[1])), f"{d[0][:4]}-{(int(d[0][5:7]) - 1) // 3 * 3 + 1:02d}", math.log(d[3])) for i, ds in deals for d in ds if not d[4]]
+    n = collections.Counter(r[0] for r in rows)
+    rows = [r for r in rows if n[r[0]] > 1]
+    t = dict.fromkeys(sorted({r[1] for r in rows}), 0.0)
+    def mean(k, val):
+        tot, cnt = collections.defaultdict(float), collections.Counter()
+        for r in rows:
+            tot[r[k]] += val(r)
+            cnt[r[k]] += 1
+        return {a: tot[a] / cnt[a] for a in tot}, cnt
+    for _ in range(80):
+        home, _c = mean(0, lambda r: r[2] - t[r[1]])
+        new, cnt = mean(1, lambda r: r[2] - home[r[0]])
+        gap = max(abs((new[q] - new[min(t)]) - (t[q] - t[min(t)])) for q in t)
+        t = new
+        if gap < 1e-5:
+            break
+    base = t[min(t)]
+    return [[q, round(math.exp(t[q] - base), 3), cnt[q]] for q in sorted(t)]
+
+
 def dump(path, obj_lines):
     with open(path, "w", encoding="utf-8") as f:
         f.write(obj_lines)
@@ -76,8 +101,9 @@ J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
+    rebuild = "--rebuild" in sys.argv
     key = os.environ.get("DATA_GO_KR_KEY", "").strip()
-    if not key:
+    if not key and not rebuild:
         stop("DATA_GO_KR_KEY 가 비어 있습니다. GitHub 저장소의 Secrets 에 넣어 주세요.")
     if "%" in key:  # 포털의 Encoding 키를 넣어도 동작하게
         key = urllib.parse.unquote(key)
@@ -90,6 +116,11 @@ def main():
     full = old.get("since", "999999") > need[0] or {g["id"] for g in old.get("gu", [])} != set(GU)
     yms = need if full else months(today, AGAIN)
     start = f"{yms[0][:4]}-{yms[0][4:]}-01"
+    if rebuild:
+        if not old:
+            stop("저장된 자료가 없습니다.")
+        full, yms, start = False, [], "9999"
+        today = dt.date.fromisoformat(old["updated"])
     print(f"{len(GU)}개 구, {len(yms)}개월 치를 받습니다.", flush=True)
 
     dongs, info = {}, {}                       # 동 코드: 이름 / 단지 id: [이름, 동 코드, 준공]
@@ -118,7 +149,7 @@ def main():
             if n % 60 == 0:
                 print(f"  {n}/{len(jobs)}", flush=True)
     for g in GU:
-        if not count[g]:
+        if not count[g] and not rebuild:
             stop(f"{GU[g]} 거래가 한 건도 없습니다. 기존 자료를 그대로 둡니다.")
 
     os.makedirs(OUT, exist_ok=True)
@@ -139,20 +170,14 @@ def main():
             rows.append([s, len(v), last[0], last[2], last[3], last[4], top[3], top[0][:7]])
         apts.append([i, *info[i], rows])
 
-    # 구별 전용 84㎡ 흐름: 분기별 중간값, 최근 3개월과 1년 전 같은 기간
-    def shift(m):
-        k = today.year * 12 + today.month - 1 - m
-        return f"{k // 12}-{k % 12 + 1:02d}-01"
+    # 구별 요약: 전용 84㎡ 최근 3개월 중간값, 같은 집끼리 비교한 분기별 흐름
+    k = today.year * 12 + today.month - 1 - 3
+    since3 = f"{k // 12}-{k % 12 + 1:02d}-01"
     gus = []
     for g in GU:
-        v = [d for i in info if i in deals and info[i][1].startswith(g) for d in deals[i] if 84 <= d[1] <= 85]
-        q = collections.defaultdict(list)
-        for d in v:
-            q[f"{d[0][:4]}-{(int(d[0][5:7]) - 1) // 3 * 3 + 1:02d}"].append(d[3])
-        win = lambda a, b: [d[3] for d in v if a <= d[0] < b]
-        now, ago = win(shift(3), "9999"), win(shift(15), f"{today.year - 1}{today.isoformat()[4:]}")
-        m = lambda x: [round(median(x), 4) if x else 0, len(x)]
-        gus.append({"id": g, "name": GU[g], "now": m(now), "ago": m(ago), "q": [[k, *m(q[k])] for k in sorted(q)]})
+        mine = [(i, ds) for i, ds in deals.items() if ds and info[i][1].startswith(g)]
+        v = [d[3] for _, ds in mine for d in ds if 84 <= d[1] <= 85 and d[0] >= since3 and not d[4]]
+        gus.append({"id": g, "name": GU[g], "now": [round(median(v), 4) if v else 0, len(v)], "q": price_index(mine)})
 
     for p in glob.glob(f"{OUT}/*-*.json"):
         os.remove(p)

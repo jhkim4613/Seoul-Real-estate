@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>반포 아파트 시세</title>
+<title>반포 대표 5단지</title>
 <meta name="claude:search" content="서울 반포동 대표 아파트 다섯 단지의 전용 84㎡ 실거래가를 보여주는 시세 페이지. 건물 모양 막대의 높이로 가격을 비교하고, 단지와 기간(6개월~10년)을 고르면 차트, 연도별 중간값, 거래 내역이 바뀐다. 흰 카드와 큰 글씨, 파란 포인트 색의 밝은 금융 앱 같은 화면. 부동산 시세판, 실거래가 대시보드.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
@@ -39,6 +39,7 @@ h1{font-size:clamp(28px,5vw,42px)}
 #names .on{background:var(--pale)}#names .on span{color:var(--ink);font-weight:700}
 .key{margin-top:16px}
 </style>
+<a href="index.html" style="color:var(--soft);font-weight:600;text-decoration:none;padding:8px 4px;justify-self:start">‹ 강남3구 전체 보기</a>
 <section class="card">
  <h1 id="ttl">반포 84㎡, 지금 얼마에 팔릴까요</h1>
  <p class="lead" id="lead">실거래 자료를 불러오고 있어요.</p>
@@ -118,15 +119,19 @@ dd small{display:block;font-size:13px;font-weight:500;color:var(--soft);letter-s
 
 <script>
 {
-// 단지 이름과 설명. 거래 숫자는 data.json 에 있고 update.py 가 매일 새로 씁니다.
+// 단지 이름과 설명. 거래는 data/ 폴더의 반포동 파일에서 읽습니다.
 const INFO={
- onebailey:{n:['래미안','원베일리'],info:'2023년 준공, 2,990세대'},
- acro:{n:['아크로','리버파크'],info:'2016년 준공, 1,612세대'},
- firstige:{n:['래미안','퍼스티지'],info:'2009년 준공, 2,444세대'},
- xi:{n:['반포','자이'],info:'2009년 준공, 3,410세대'},
- mido:{n:['반포','미도1차'],info:'1987년 준공'}
+ onebailey:{seq:'11650-5126',n:['래미안','원베일리'],info:'2023년 준공, 2,990세대'},
+ acro:{seq:'11650-4440',n:['아크로','리버파크'],info:'2016년 준공, 1,612세대'},
+ firstige:{seq:'11650-3559',n:['래미안','퍼스티지'],info:'2009년 준공, 2,444세대'},
+ xi:{seq:'11650-3500',n:['반포','자이'],info:'2009년 준공, 3,410세대'},
+ mido:{seq:'11650-172',n:['반포','미도1차'],info:'1987년 준공'}
 };
-fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(start).catch(e=>{console.error(e);document.getElementById('lead').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
+const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u);return r.json()});
+get('data/index.json').then(async D=>{
+ const code=Object.keys(D.dongs).find(c=>c.startsWith('11650')&&D.dongs[c]=='반포동'),all=await get('data/'+code+'.json');
+ return{updated:D.updated,since:D.since,source:'api',apts:Object.keys(INFO).map(id=>({id,deals:all[INFO[id].seq].filter(d=>d[1]>=84&&d[1]<=85).map(d=>[d[0],d[2],d[3],d[4]])}))};
+}).then(start).catch(e=>{console.error(e);document.getElementById('lead').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
 function start(DATA){
 const back=n=>{const[y,m]=DATA.updated.split('-');const k=y*12+ +m-1-n;return Math.floor(k/12)+'-'+String(k%12+1).padStart(2,0)+'-01'};
 const mon=d=>+d.split('-')[1]+'월',ym=d=>d.split('-')[0]+'년 '+mon(d);
