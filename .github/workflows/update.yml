@@ -7,35 +7,44 @@ on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
 concurrency:
-  group: site
+  group: site-${{ github.ref_name }}
 
 jobs:
-  site:
+  data:
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    timeout-minutes: 40
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v6
       - name: 국토부에서 새 거래 받기
-        if: github.event_name != 'push'
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 update.py
+        run: python3 -u update.py
       - name: 바뀐 자료 저장
-        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json
           git diff --cached --quiet || (git commit -m "시세 업데이트" && git push)
+
+  site:   # 공개 사이트에는 main 만 올라갑니다
+    needs: data
+    if: ${{ !cancelled() && needs.data.result != 'failure' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
       - name: 사이트 파일 모으기
         run: mkdir _site && cp index.html data.json _site/
       - uses: actions/configure-pages@v5

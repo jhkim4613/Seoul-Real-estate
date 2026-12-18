@@ -6,8 +6,8 @@ import xml.etree.ElementTree as ET
 URL = os.environ.get("API_URL") or "https://apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev"
 SEOCHO = "11650"
 OUT = "data.json"
-SHOW = 7         # 화면에 보여줄 개월 수 (이번 달 포함)
-FIRST = 36       # 첫 실행 때 최고가를 찾으려고 거슬러 올라갈 개월 수
+YEARS = 10       # 보관할 기간. 늘리면 다음 실행 때 빠진 과거 자료를 한 번에 받습니다
+AGAIN = 13       # 매일 다시 받는 최근 개월 수 (늦은 신고와 취소 반영)
 # 화면용 id: (국토부 단지 일련번호, 국토부 단지명)
 APTS = {
     "onebailey": ("11650-5126", "래미안원베일리"),
@@ -83,38 +83,32 @@ def main():
         old = json.load(open(OUT, encoding="utf-8"))
     except (OSError, ValueError):
         old = {}
-    official = old.get("source") == "api"
-    prev = {a["id"]: a for a in old.get("apts", [])} if official else {}
-    yms = months(today, SHOW if official else FIRST)
+    need = months(today, YEARS * 12 + 1)
+    full = old.get("source") != "api" or old.get("since", "999999") > need[0]
+    yms = need if full else months(today, AGAIN)
+    print("10년 치 전체를 받습니다." if full else "최근 자료만 다시 받습니다.")
     got = {i: [] for i in APTS}
     for ym in yms:
         for it in fetch(key, ym):
             p = parse(it)
             if p:
                 got[p[0]].append(p[1])
-    start = f"{yms[0][:4]}-{yms[0][4:]}"
-    s = months(today, SHOW)[0]
-    show = f"{s[:4]}-{s[4:]}-01"
-    if not any(d[0] >= show for v in got.values() for d in v):
+    start = f"{yms[0][:4]}-{yms[0][4:]}-01"
+    prev = {a["id"]: a["deals"] for a in old.get("apts", [])}
+    if not any(got.values()):
         stop("대상 거래가 한 건도 없습니다. 기존 data.json 을 그대로 둡니다.")
-    apts = []
+    out = []
     for i in APTS:
-        deals = sorted(got[i])
-        before = prev.get(i, {})
-        if not deals and not before:
+        # 다시 받은 기간은 새 자료로 바꾸고, 그 이전은 보관해 둔 것을 쓴다
+        keep = [] if full else [d for d in prev.get(i, []) if d[0] < start]
+        deals = sorted(keep + got[i])
+        if not deals:
             stop(f"{APTS[i][1]} 거래를 찾지 못했습니다. 단지명이 바뀌었는지 확인하세요.")
-        # 이번에 다시 받은 기간의 최고가는 새로 계산하고(취소 반영), 그 이전 최고가는 이어받는다
-        tops = [(d[2], d[0][:7]) for d in deals]
-        if before and before["peakMonth"] < start:
-            tops.append((before["peak"], before["peakMonth"]))
-        if not tops:
-            tops = [(before["peak"], before["peakMonth"])]
-        peak = max(t[0] for t in tops)
-        recent = [d for d in deals if d[0] >= show] or deals[-1:] or before["deals"][-1:]
-        apts.append({"id": i, "peak": peak, "peakMonth": min(t[1] for t in tops if t[0] == peak), "deals": recent})
-        print(f"{APTS[i][1]}: {len(recent)}건, 최고가 {peak}억")
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump({"updated": today.isoformat(), "source": "api", "apts": apts}, f, ensure_ascii=False, indent=1)
+        print(f"{APTS[i][1]}: {len(deals)}건, {deals[0][0]}부터, 최고가 {max(d[2] for d in deals)}억")
+        out.append('{"id":"%s","deals":[\n%s\n]}' % (i, ",\n".join(json.dumps(d, separators=(",", ":")) for d in deals)))
+    since = need[0] if full else old["since"]
+    with open(OUT, "w", encoding="utf-8") as f:  # 거래 한 건이 한 줄
+        f.write('{"updated":"%s","source":"api","since":"%s","apts":[\n%s\n]}\n' % (today.isoformat(), since, ",\n".join(out)))
 
 
 if __name__ == "__main__":
