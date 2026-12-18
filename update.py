@@ -34,7 +34,7 @@ def fetch(key, ym):
     while True:
         q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": SEOCHO, "DEAL_YMD": ym, "pageNo": page, "numOfRows": 1000})
         req = urllib.request.Request(URL + "?" + q, headers={"User-Agent": "Mozilla/5.0 banpo-price"})
-        for t in range(4):
+        for t in range(8):
             try:
                 with urllib.request.urlopen(req, timeout=40) as r:
                     root = ET.fromstring(r.read())
@@ -44,10 +44,11 @@ def fetch(key, ym):
                     stop(f"인증키가 거절됐습니다 (HTTP {e.code}). 키를 다시 확인하거나, 신청 직후라면 조금 뒤에 다시 실행하세요.")
                 err = f"HTTP {e.code}"
             except (OSError, ET.ParseError) as e:
-                err = type(e).__name__
-            if t == 3:
+                err = str(getattr(e, "reason", "") or type(e).__name__)
+            print(f"  {ym} 다시 시도 {t + 1}: {err}")
+            if t == 7:
                 stop(f"{ym} 자료를 받지 못했습니다 ({err}). 잠시 뒤 다시 실행하세요.")
-            time.sleep(5 * (t + 1))
+            time.sleep(min(60, 5 * 2 ** t))
         code = (root.findtext(".//resultCode") or root.findtext(".//returnReasonCode") or "").strip()
         if code not in ("00", "000"):
             stop(f"국토부 응답 오류 {code}: {root.findtext('.//resultMsg') or root.findtext('.//returnAuthMsg') or ''}")
