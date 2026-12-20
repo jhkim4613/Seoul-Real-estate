@@ -139,7 +139,8 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
 </style>
 <section class="card" id="tax">
  <h2>보유세는 얼마일까요?</h2>
- <p class="note" style="margin:6px 0 16px">이 집 한 채만 가진 1세대 1주택자 기준이에요. 공시가격은 올해 초 실거래가의 69%로 어림한 값이라 10%쯤 다를 수 있어요. <a href="https://www.realtyprice.kr">공시가격 알리미</a>에서 찾은 값으로 바꾸면 훨씬 정확해져요.</p>
+ <p class="note" style="margin:6px 0 16px">이 집 한 채만 가진 1세대 1주택자 기준이에요. <span id="pn"></span></p>
+ <div class="two" id="pu" hidden style="margin-bottom:12px"><select id="pd" aria-label="동"></select><select id="ph" aria-label="호"></select></div>
  <div class="two">
   <label class="f">2026년 공시가격<span><input id="p26" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
   <label class="f">2027년 공시가격 (예상)<span><input id="p27" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
@@ -161,7 +162,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
   <li>두 채 이상 가진 경우, 일시적 2주택, 법인은 계산할 수 없어요. 공동명의는 부부가 절반씩 가진 것으로 보고, 각자 내는 방식과 1주택 특례 중 적은 쪽을 보여줘요.</li>
   <li>2027년 종부세는 2026년 12월 2일 국회를 통과한 개정 내용이에요. 실거주 기본공제 14억, 비거주 12억, 공정시장가액비율 70%, 오른 세율을 반영했어요. 시행령에서 세부 내용이 달라질 수 있어요.</li>
   <li>2027년 재산세의 1주택 특례는 아직 정해지지 않아서 올해와 같다고 보고 계산했어요. 특례가 끝나면 세금이 더 늘어요.</li>
-  <li>2027년 공시가격은 최근 6개월 시세가 그대로 이어진다고 본 값이에요. 실제 값은 내년 봄에 나와요.</li></ul></details>
+  <li>2027년 공시가격은 올해 공시가격에 그동안의 시세 변화를 반영한 예상이에요. 최근 6개월 시세가 그대로 이어진다고 봤어요. 실제 값은 내년 봄에 나와요.</li></ul></details>
 </section>
 <section class="card"><h2>거래 내역<span id="cnt"></span></h2><div id="kd" class="seg" role="group" aria-label="거래 종류" style="margin:16px 0 4px"><button data-k="s">매매</button><button data-k="r">전세</button></div><ul class="rows" id="tb"></ul><button class="more" id="more"></button></section>
 </div>
@@ -183,6 +184,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
  <section><h2>출처</h2><ul>
   <li><a href="https://www.data.go.kr/data/15126468/openapi.do">국토교통부 아파트 매매 실거래가 상세 자료</a>와 <a href="https://www.data.go.kr/data/15126474/openapi.do">전월세 실거래가 자료</a>(공공데이터포털)를 매일 받아와요. <span id="upd"></span></li>
   <li>보유세는 지방세법과 종합부동산세법에 따라 이 사이트에서 직접 계산한 값이에요.</li>
+  <li>공시가격은 건축물대장에 실린 호별 공동주택 공시가격(1월 1일 기준)이에요. 아직 받지 못한 단지는 실거래가로 어림한 값을 보여줘요.</li>
   <li>공급면적은 <a href="https://www.data.go.kr/data/15134735/openapi.do">건축HUB 건축물대장정보</a>에서 단지별로 모으고 있어요.</li>
   <li>최근 10년 안에 매매 신고가 있었던 단지만 나와요. 분양권과 입주권 거래는 들어 있지 않아요.</li>
   <li>취소 신고된 계약은 빼고, 직거래는 자료에 적힌 경우 따로 표시해요.</li></ul></section>
@@ -312,10 +314,29 @@ function worth(a,b){
  const n=all.reduce((p,d)=>Math.abs(day(d[0])-mid)<Math.abs(day(p[0])-mid)?d:p),m=new Date(mid*864e5).toISOString().slice(0,10);
  return n[3]*idx(qkey(m))/idx(qkey(n[0]));
 }
+// 공시가격: 호별 값(건축물대장) → 평형 중간값 → 실거래가 69% 어림 순으로 쓴다
+const LINK='<a href="https://www.realtyprice.kr">공시가격 알리미</a>';
 function taxInit(){
- const r=v=>+(v*RATIO).toFixed(2);
- tp={25:r(worth('2024-10-01','2025-04-01')),26:r(worth('2025-10-01','2026-04-01')),27:r(worth(back(6),'9999-01-01'))};tp.e26=tp[26];
- $('p26').value=tp[26];$('p27').value=tp[27];tax();
+ const P=cur.price,r=v=>+v.toFixed(2),up=worth(back(6),'9999-01-01')/worth('2025-10-01','2026-04-01'),m=P?.s[m2],has=P&&Object.keys(P.u).length;
+ $('pu').hidden=!has;
+ if(has){$('pd').innerHTML='<option value="">동 선택</option>'+Object.keys(P.u).map(d=>`<option value="${esc(d)}">${d?esc(d)+(/\d$/.test(d)?'동':''):'동 구분 없음'}</option>`).join('');$('pd').value=Object.keys(P.u).length<2?Object.keys(P.u)[0]:'';hos()}
+ tp=m?{25:m[1]/1e4,26:m[0]/1e4,src:`지금은 전용 ${m2}㎡ ${m[2].toLocaleString('ko')}세대의 공시가격 중간값이에요. <b>동과 호를 고르면 그 집의 공시가격으로 계산해요.</b>`}
+  :{25:worth('2024-10-01','2025-04-01')*RATIO,26:worth('2025-10-01','2026-04-01')*RATIO,src:`지금은 올해 초 실거래가의 69%로 어림한 값이라 실제와 10~20% 다를 수 있어요. `+(has?'<b>동과 호를 고르면 그 집의 공시가격으로 계산해요.</b>':LINK+'에서 찾은 값으로 바꾸면 정확해져요.')};
+ tp.up=up;tp.base=tp.src;tp.b25=tp[25];tp.b26=tp[26];fill();
+}
+function fill(){ // tp 의 공시가격을 입력칸에 채운다
+ tp[25]||=tp[26]*(tp.b25||tp.b26)/tp.b26;tp[27]=tp[26]*tp.up;tp.e26=tp[26];tp.own=false;
+ $('p26').value=+tp[26].toFixed(3);$('p27').value=+tp[27].toFixed(2);$('pn').innerHTML=tp.src;tax();
+}
+function hos(){
+ const d=$('pd').value,l=$('pd').selectedIndex>0?cur.price.u[d]:null;
+ $('ph').innerHTML='<option value="">호 선택</option>'+(l||[]).map((h,i)=>`<option value="${i}">${esc(h[0])}호</option>`).join('');$('ph').disabled=!l;
+}
+function unit(){
+ const d=$('pd').value,h=$('ph').value!==''&&cur.price.u[d]?.[$('ph').value];
+ if(h){tp[26]=h[1]/1e4;tp[25]=h[2]/1e4;tp.src=`<b>${d&&/\d$/.test(d)?esc(d)+'동 ':''}${esc(h[0])}호의 2026년 공시가격으로 계산했어요.</b>${h[2]?` 작년 공시가격은 ${eok(h[2]/1e4)}이었어요.`:''}`}
+ else{tp[26]=tp.b26;tp[25]=tp.b25;tp.src=tp.base}
+ fill();
 }
 function tax(){
  const p26=+$('p26').value,p27=+$('p27').value;
@@ -325,13 +346,14 @@ function tax(){
  const p25=tp[25]*p26/tp.e26,R=Tax.run(p25,p26,p27,to); // 작년 공시가격도 같은 비율로 맞춘다
  const w=v=>{const m=Math.round(v*1e4);return m>=1e4?eok(m/1e4):m.toLocaleString('ko')+'만'},minus=v=>(Math.round(v*1e4)?'−':'')+w(v),won=v=>Math.round(v*1e4).toLocaleString('ko')+'만 원';
  $('tres').innerHTML=[2026,2027].map(y=>{const r=R[y];return `<div class="res"><h3>${y}년${y==2027?' (예상)':''}</h3><strong>${won(r.total)}</strong><p>재산세<b>${won(r.pt.total)}</b></p><p>종부세<b>${won(r.ct.total)}</b></p></div>`}).join('');
- const a=R[2026].total,b=R[2027].total,d=b-a;
+ const a=R[2026].total,b=R[2027].total,d=(Math.round(b*1e4)-Math.round(a*1e4))/1e4; // 화면에 보이는 값끼리 뺀다
  $('tsum').textContent=(Math.round(d*1e4)?`내년에는 올해보다 ${won(Math.abs(d))} ${d>0?'늘어요':'줄어요'}. `:'내년에도 올해와 비슷해요. ')+`한 달로 나누면 올해는 ${won(a/12)}, 내년은 ${won(b/12)}이에요.`;
  const row=(n,f)=>`<tr><td>${n}</td>${[2026,2027].map(y=>`<td>${f(R[y],y)}</td>`).join('')}</tr>`;
  $('tcalc').innerHTML='<tr><th></th><th>2026년</th><th>2027년</th></tr>'+row('공시가격',(r,y)=>eok(y==2026?p26:p27))+row('재산세 과세표준',r=>eok(r.pt.base))+row('재산세 본세',r=>w(r.pt.tax))+row('도시지역분',r=>w(r.pt.city))+row('지방교육세',r=>w(r.pt.edu))
   +row('종부세 방식',r=>!to.joint?'단독명의':r.ct.joint?'각자 절반씩':'1주택 특례')+row('종부세 기본공제',r=>eok(r.ct.ded)+(r.ct.joint?'씩':''))+row('종부세 과세표준',r=>r.ct.base?eok(r.ct.base)+(r.ct.joint?'씩':''):'없음')+row('산출세액',r=>w(r.ct.gross*(r.ct.joint?2:1)))+row('재산세 중복분',r=>minus(r.ct.dup*(r.ct.joint?2:1)))+row('나이·기간 공제',r=>minus(r.ct.cut))+row('세부담 상한으로 깎인 금액',r=>minus(((r.ct.before||0)-r.ct.net)*(r.ct.joint?2:1)))+row('농어촌특별세',r=>w(r.ct.farm*(r.ct.joint?2:1)));
 }
-$('p26').addEventListener('input',()=>{if(!tp.own&&+$('p26').value>0)$('p27').value=+(tp[27]*$('p26').value/tp.e26).toFixed(2);tax()}); // 올해 값을 고치면 내년 예상도 같은 비율로
+$('pd').addEventListener('change',()=>{hos();unit()});$('ph').addEventListener('change',unit);
+$('p26').addEventListener('input',()=>{if(!$('pu').hidden){$('pd').value='';hos()}$('pn').innerHTML='직접 넣은 공시가격으로 계산했어요. 정확한 값은 '+LINK+'에서 확인할 수 있어요.';if(!tp.own&&+$('p26').value>0)$('p27').value=+(tp[27]*$('p26').value/tp.e26).toFixed(2);tax()}); // 올해 값을 고치면 내년 예상도 같은 비율로
 $('p27').addEventListener('input',()=>{tp.own=true;tax()});
 const keep=()=>{try{localStorage.setItem('tax',JSON.stringify(to))}catch(e){}tax()};
 for(const[i,k]of[['tj','joint'],['tl','live']])$(i).addEventListener('click',e=>{const b=e.target.closest('button');if(b){to[k]=!!+b.dataset.v;keep()}});
@@ -431,8 +453,8 @@ async function route(){
  $('sz').innerHTML=a.s.map(r=>`<button data-m="${r.m2}">${r.m2}㎡${r.sr?' · '+pyeong(r.m2,r.sr):''}</button>`).join('');
  if(moved){scrollTo(0,0);for(const i of['kpi','ch','yr','tb'])$(i).innerHTML='';$('read').textContent='거래를 불러오고 있어요.'}
  try{
-  const c=encodeURIComponent(a.dc),[f,rf]=await Promise.all(cache[a.dc]??=[get('data/'+c+'.json'),get('data/rent/'+c+'.json').catch(()=>({}))]);if(t!=ticket)return;
-  cur={...a,all:f[a.id],rent:rf[a.id]};m2=a.s.some(r=>r.m2==h[2])?+h[2]:a.s.reduce((p,x)=>x.n>p.n?x:p).m2;size();
+  const c=encodeURIComponent(a.dc),[f,rf,pf]=await Promise.all([...(cache[a.dc]??=[get('data/'+c+'.json'),get('data/rent/'+c+'.json').catch(()=>({}))]),cache['p'+a.id]??=get('data/price/'+a.id+'.json').catch(()=>null)]);if(t!=ticket)return;
+  cur={...a,all:f[a.id],rent:rf[a.id],price:pf};m2=a.s.some(r=>r.m2==h[2])?+h[2]:a.s.reduce((p,x)=>x.n>p.n?x:p).m2;size();
   $('sz').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'});
   if(moved){scrollTo(0,0);$('nm').focus({preventScroll:true})}
  }catch(e){console.error(e);delete cache[a.dc];if(t==ticket)$('read').textContent='거래를 불러오지 못했어요. 새로고침해 주세요.'}
