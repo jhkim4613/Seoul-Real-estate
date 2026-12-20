@@ -75,8 +75,11 @@ def prices(key, lot, year):
     return {k: v[2] for k, v in best.items()}
 
 
-def sizes(key, lot, want):
-    """몇 쪽만 골라 {대장번호: 전용면적(정수)}. 거래되는 평형이 세 세대씩 확인되면 멈춘다"""
+def sizes(key, lot, want, areas, now):
+    """몇 쪽만 골라 {대장번호: 전용면적(정수)}. 거래되는 평형이 세 세대씩 확인되면 멈춘다.
+    실거래 전용면적과 정확히 맞는 세대만 쓴다. 오래된 단지는 대장의 전유면적에 공용면적이 섞여 있어서,
+    맞는 세대가 절반이 안 되면 평형을 구분하지 않는다."""
+    seen = 0
     got, n, last, order = {}, 1, None, iter(())
     while n:
         cnt, rows = page(key, "getBrExposPubuseAreaInfo", lot, n)
@@ -87,19 +90,23 @@ def sizes(key, lot, want):
         for r in rows:
             if r.get("exposPubuseGbCdNm") == "전유":
                 own[r["mgmBldrgstPk"]].append(float(r.get("area") or 0))
-        got.update({k: int(v[0]) for k, v in own.items() if len(v) == 1})
+        for k, v in own.items():
+            if k in now:            # 상가 제외
+                seen += 1
+                if len(v) == 1 and any(abs(v[0] - a) < .06 for a in areas):
+                    got[k] = int(v[0])
         c = collections.Counter(got.values())
         if sum(w for s, w in want.items() if c[s] >= 3) >= .95 * sum(want.values()):
             break
         n = next(order, None)
-    return got
+    return got if len(got) >= seen / 2 else {}
 
 
-def one(key, lot, want):
+def one(key, lot, want, areas):
     now = prices(key, lot, YEAR)
     if not now:
         return {"s": {}, "u": {}}
-    old, area = prices(key, lot, YEAR - 1), sizes(key, lot, want)
+    old, area = prices(key, lot, YEAR - 1), sizes(key, lot, want, areas, now)
     units, line = [], collections.defaultdict(set)
     for r in full(key, "getBrExposInfo", lot):
         k = r["mgmBldrgstPk"]
@@ -139,6 +146,10 @@ def main():
     todo = todo[PART::PARTS]
     if not todo:
         return
+    areas = {}
+    for d in {a[2] for a in todo}:
+        for i, ds in json.load(open(f"data/{d}.json", encoding="utf-8")).items():
+            areas[i] = {x[1] for x in ds}
     halt, n = [], collections.Counter()
 
     def job(a):
@@ -147,7 +158,7 @@ def main():
         bun, ji = lots[a[0]]
         lot = {"sigunguCd": a[2][:5], "bjdongCd": a[2][6:], "platGbCd": 0, "bun": bun, "ji": ji}
         try:
-            r = one(key, lot, {s[0]: s[1] for s in a[4]})
+            r = one(key, lot, {s[0]: s[1] for s in a[4]}, areas[a[0]])
         except Stop as e:
             halt.append(str(e))
             return
