@@ -22,12 +22,12 @@ jobs:
       - name: 국토부에서 새 거래 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 -u update.py
+        run: python3 -u probe.py
       - name: 바뀐 자료 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data
+          exit 0
           git diff --cached --quiet || (git commit -m "시세 업데이트" && git push)
 
   site:   # 공개 사이트에는 main 만 올라갑니다
