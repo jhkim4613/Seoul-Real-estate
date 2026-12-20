@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>서울 아파트 시세</title>
-<meta name="claude:search" content="서초, 강남, 송파, 마포, 용산, 성동 여섯 구의 모든 아파트 매매 실거래가와 전세가율을 찾아보는 시세 사이트. 단지 이름이나 동으로 검색하고 평형과 정렬을 골라 목록을 본 뒤, 단지를 누르면 평형별 10년 차트와 연도별 중간값, 거래 내역이 나온다. 흰 카드와 큰 글씨, 파란 포인트 색의 밝은 금융 앱 같은 화면. 부동산 시세판, 실거래가 조회.">
+<meta name="claude:search" content="서초, 강남, 송파, 마포, 용산, 성동 여섯 구의 모든 아파트 매매 실거래가와 전세가율, 보유세를 찾아보는 시세 사이트. 단지 이름이나 동으로 검색하고 평형과 정렬을 골라 목록을 본 뒤, 단지를 누르면 평형별 10년 차트와 연도별 중간값, 거래 내역이 나온다. 흰 카드와 큰 글씨, 파란 포인트 색의 밝은 금융 앱 같은 화면. 부동산 시세판, 실거래가 조회.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 /* 밝은 화면 하나로 고정 */
@@ -123,6 +123,46 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
  <svg id="ch" tabindex="0" role="img" aria-label="매매가, 전세가, 전세가율 차트. 좌우 화살표로 시점을 옮길 수 있어요"></svg>
 </section>
 <section class="card"><h2>해마다 이렇게 바뀌었어요</h2><p class="note" id="yn" style="margin-top:6px"></p><ul id="yr"></ul></section>
+<style>
+#tax .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tax .f{display:grid;gap:4px;font-size:14px;color:var(--soft)}
+#tax .f span{display:flex;align-items:center;background:#f6f7f9;border-radius:14px;padding-right:14px;color:var(--ink);font-weight:600}
+#tax input{width:100%;height:50px;border:0;background:none;padding:0 4px 0 14px;font-size:18px;font-weight:700;border-radius:14px}
+#tax .seg{margin:0}#tax .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 16px}
+#tax .res{border-radius:18px;padding:18px;background:#f6f7f9}#tax .res+.res{background:var(--pale)}
+#tax .res h3{font-size:15px;margin:0;font-weight:600;color:var(--soft)}#tax .res strong{display:block;font-size:clamp(23px,4.2vw,32px);letter-spacing:-.03em;line-height:1.3;white-space:nowrap}
+#tax .res p{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-top:4px}#tax .res p b{font-weight:600;white-space:nowrap}
+#tax details{margin-top:14px;background:#f6f7f9;border-radius:16px;padding:0 16px}#tax summary{min-height:48px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+#tax details ul{margin:0;padding:0 0 14px 1.1em;font-size:14px;color:var(--soft)}#tax details li{margin-bottom:5px}#tax a{color:var(--deep)}
+#tcalc{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}#tcalc td,#tcalc th{padding:7px 0;border-top:1px solid #e2e6eb;text-align:right;font-weight:500}#tcalc td:first-child{text-align:left;color:var(--soft)}#tcalc tr:first-child th{border:0}
+@media(max-width:560px){#tax .segs,#tax .three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="card" id="tax">
+ <h2>보유세는 얼마일까요?</h2>
+ <p class="note" style="margin:6px 0 16px">이 집 한 채만 가진 1세대 1주택자 기준이에요. 공시가격은 올해 초 실거래가의 69%로 어림한 값이라 10%쯤 다를 수 있어요. <a href="https://www.realtyprice.kr">공시가격 알리미</a>에서 찾은 값으로 바꾸면 훨씬 정확해져요.</p>
+ <div class="two">
+  <label class="f">2026년 공시가격<span><input id="p26" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
+  <label class="f">2027년 공시가격 (예상)<span><input id="p27" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
+ </div>
+ <div class="two segs" style="margin-top:12px">
+  <div class="seg" id="tj" role="group" aria-label="명의"><button data-v="0">단독명의</button><button data-v="1">부부 공동</button></div>
+  <div class="seg" id="tl" role="group" aria-label="거주 여부"><button data-v="1">살고 있어요</button><button data-v="0">안 살아요</button></div>
+ </div>
+ <div class="three">
+  <select id="ta" aria-label="나이"><option value="0">만 60세 미만</option><option value="1">만 60~64세</option><option value="2">만 65~69세</option><option value="3">만 70세 이상</option></select>
+  <select id="th" aria-label="보유 기간"><option value="0">보유 5년 미만</option><option value="1">보유 5~9년</option><option value="2">보유 10~14년</option><option value="3">보유 15년 이상</option></select>
+  <select id="tr" aria-label="거주 기간"><option value="0">거주 5년 미만</option><option value="1">거주 5~9년</option><option value="2">거주 10~14년</option><option value="3">거주 15년 이상</option></select>
+ </div>
+ <div class="two" id="tres" aria-live="polite"></div>
+ <p id="tsum" style="margin-top:14px;font-weight:600"></p>
+ <details><summary>계산 과정 보기</summary><table id="tcalc"></table></details>
+ <details><summary>꼭 알아두세요</summary><ul>
+  <li>실제 고지액과 다를 수 있는 모의 계산이에요. 정확한 금액은 위택스(재산세)와 홈택스(종부세)에서 확인하세요.</li>
+  <li>두 채 이상 가진 경우, 일시적 2주택, 법인은 계산할 수 없어요. 공동명의는 부부가 절반씩 가진 것으로 보고, 각자 내는 방식과 1주택 특례 중 적은 쪽을 보여줘요.</li>
+  <li>2027년 종부세는 2026년 12월 2일 국회를 통과한 개정 내용이에요. 실거주 기본공제 14억, 비거주 12억, 공정시장가액비율 70%, 오른 세율을 반영했어요. 시행령에서 세부 내용이 달라질 수 있어요.</li>
+  <li>2027년 재산세의 1주택 특례는 아직 정해지지 않아서 올해와 같다고 보고 계산했어요. 특례가 끝나면 세금이 더 늘어요.</li>
+  <li>2027년 공시가격은 최근 6개월 시세가 그대로 이어진다고 본 값이에요. 실제 값은 내년 봄에 나와요.</li></ul></details>
+</section>
 <section class="card"><h2>거래 내역<span id="cnt"></span></h2><div id="kd" class="seg" role="group" aria-label="거래 종류" style="margin:16px 0 4px"><button data-k="s">매매</button><button data-k="r">전세</button></div><ul class="rows" id="tb"></ul><button class="more" id="more"></button></section>
 </div>
 
@@ -142,12 +182,14 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
   <li>정보 제공용이며 매수나 매도 권유가 아니에요.</li></ul></section>
  <section><h2>출처</h2><ul>
   <li><a href="https://www.data.go.kr/data/15126468/openapi.do">국토교통부 아파트 매매 실거래가 상세 자료</a>와 <a href="https://www.data.go.kr/data/15126474/openapi.do">전월세 실거래가 자료</a>(공공데이터포털)를 매일 받아와요. <span id="upd"></span></li>
+  <li>보유세는 지방세법과 종합부동산세법에 따라 이 사이트에서 직접 계산한 값이에요.</li>
   <li>공급면적은 <a href="https://www.data.go.kr/data/15134735/openapi.do">건축HUB 건축물대장정보</a>에서 단지별로 모으고 있어요.</li>
   <li>최근 10년 안에 매매 신고가 있었던 단지만 나와요. 분양권과 입주권 거래는 들어 있지 않아요.</li>
   <li>취소 신고된 계약은 빼고, 직거래는 자료에 적힌 경우 따로 표시해요.</li></ul></section>
 </footer>
 </main>
 
+<script src="tax.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -258,6 +300,43 @@ for(const i of['fd','fs','fo'])$(i).addEventListener('change',again);
 $('lm').addEventListener('click',()=>{lim+=50;list()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){keepY=scrollY;inside=true;location.hash='a-'+encodeURIComponent(b.dataset.id)+'-'+b.dataset.m}});
 
+/* ── 보유세 ── */
+const RATIO=.69; // 공동주택 공시가격 현실화율
+let tp={},to={joint:false,live:true,age:0,hold:0,reside:0};
+try{to={...to,...JSON.parse(localStorage.getItem('tax')||'{}')}}catch(e){}
+// 어떤 기간의 시세: 직거래를 뺀 중간값. 거래가 없으면 가장 가까운 거래를 구 가격 흐름으로 옮긴다
+function worth(a,b){
+ const ds=cur.ds.filter(d=>!d[4]),all=ds.length?ds:cur.ds,v=all.filter(d=>d[0]>=a&&d[0]<b);
+ if(v.length)return med(v.map(d=>d[3]));
+ const q=D.gu.find(g=>g.id==cur.gu).q,idx=k=>(q.find(r=>r[0]==k)||(k<q[0][0]?q[0]:q.at(-1)))[1],mid=(day(a)+Math.min(day(b),day(TO)))/2;
+ const n=all.reduce((p,d)=>Math.abs(day(d[0])-mid)<Math.abs(day(p[0])-mid)?d:p),m=new Date(mid*864e5).toISOString().slice(0,10);
+ return n[3]*idx(qkey(m))/idx(qkey(n[0]));
+}
+function taxInit(){
+ const r=v=>+(v*RATIO).toFixed(2);
+ tp={25:r(worth('2024-10-01','2025-04-01')),26:r(worth('2025-10-01','2026-04-01')),27:r(worth(back(6),'9999-01-01'))};tp.e26=tp[26];
+ $('p26').value=tp[26];$('p27').value=tp[27];tax();
+}
+function tax(){
+ const p26=+$('p26').value,p27=+$('p27').value;
+ for(const[i,k]of[['tj','joint'],['tl','live']])for(const b of $(i).children)b.setAttribute('aria-pressed',!!+b.dataset.v==to[k]);
+ $('ta').value=to.age;$('th').value=to.hold;$('tr').value=to.reside;
+ if(!(p26>0&&p27>0)){$('tres').innerHTML='';$('tcalc').innerHTML='';$('tsum').textContent='공시가격을 입력해 주세요.';return}
+ const p25=tp[25]*p26/tp.e26,R=Tax.run(p25,p26,p27,to); // 작년 공시가격도 같은 비율로 맞춘다
+ const w=v=>{const m=Math.round(v*1e4);return m>=1e4?eok(m/1e4):m.toLocaleString('ko')+'만'},minus=v=>(Math.round(v*1e4)?'−':'')+w(v),won=v=>Math.round(v*1e4).toLocaleString('ko')+'만 원';
+ $('tres').innerHTML=[2026,2027].map(y=>{const r=R[y];return `<div class="res"><h3>${y}년${y==2027?' (예상)':''}</h3><strong>${won(r.total)}</strong><p>재산세<b>${won(r.pt.total)}</b></p><p>종부세<b>${won(r.ct.total)}</b></p></div>`}).join('');
+ const a=R[2026].total,b=R[2027].total,d=b-a;
+ $('tsum').textContent=(Math.round(d*1e4)?`내년에는 올해보다 ${won(Math.abs(d))} ${d>0?'늘어요':'줄어요'}. `:'내년에도 올해와 비슷해요. ')+`한 달로 나누면 올해는 ${won(a/12)}, 내년은 ${won(b/12)}이에요.`;
+ const row=(n,f)=>`<tr><td>${n}</td>${[2026,2027].map(y=>`<td>${f(R[y],y)}</td>`).join('')}</tr>`;
+ $('tcalc').innerHTML='<tr><th></th><th>2026년</th><th>2027년</th></tr>'+row('공시가격',(r,y)=>eok(y==2026?p26:p27))+row('재산세 과세표준',r=>eok(r.pt.base))+row('재산세 본세',r=>w(r.pt.tax))+row('도시지역분',r=>w(r.pt.city))+row('지방교육세',r=>w(r.pt.edu))
+  +row('종부세 방식',r=>!to.joint?'단독명의':r.ct.joint?'각자 절반씩':'1주택 특례')+row('종부세 기본공제',r=>eok(r.ct.ded)+(r.ct.joint?'씩':''))+row('종부세 과세표준',r=>r.ct.base?eok(r.ct.base)+(r.ct.joint?'씩':''):'없음')+row('산출세액',r=>w(r.ct.gross*(r.ct.joint?2:1)))+row('재산세 중복분',r=>minus(r.ct.dup*(r.ct.joint?2:1)))+row('나이·기간 공제',r=>minus(r.ct.cut))+row('세부담 상한으로 깎인 금액',r=>minus(((r.ct.before||0)-r.ct.net)*(r.ct.joint?2:1)))+row('농어촌특별세',r=>w(r.ct.farm*(r.ct.joint?2:1)));
+}
+$('p26').addEventListener('input',()=>{if(!tp.own&&+$('p26').value>0)$('p27').value=+(tp[27]*$('p26').value/tp.e26).toFixed(2);tax()}); // 올해 값을 고치면 내년 예상도 같은 비율로
+$('p27').addEventListener('input',()=>{tp.own=true;tax()});
+const keep=()=>{try{localStorage.setItem('tax',JSON.stringify(to))}catch(e){}tax()};
+for(const[i,k]of[['tj','joint'],['tl','live']])$(i).addEventListener('click',e=>{const b=e.target.closest('button');if(b){to[k]=!!+b.dataset.v;keep()}});
+for(const[i,k]of[['ta','age'],['th','hold'],['tr','reside']])$(i).addEventListener('change',e=>{to[k]=+e.target.value;if(to.reside>to.hold)k=='reside'?to.hold=to.reside:to.reside=to.hold;keep()});
+
 /* ── 단지 화면 ── */
 let cur,m2,per=120,show=20,kd='s',pts=[],cq=[],csel='',keepY=0,inside=false,ticket=0;const cache={};
 $('per').innerHTML=PERS.map(p=>`<button data-m="${p[1]}">${p[0]}</button>`).join('');
@@ -341,7 +420,7 @@ function size(){
  const mx=Math.max(...ys.map(r=>r[1]));
  $('yn').textContent=`전용 ${m2}㎡의 연도별 실거래 중간값과 거래 건수예요.`+(ys.length>1?` ${f[0]}년 ${eok(f[1])}에서 ${e[0]}년 ${eok(e[1])}이 됐어요.`:'');
  $('yr').innerHTML=ys.map(r=>`<li>${r[0]}<div><i style="width:${r[1]/mx*100}%">${eok(r[1])}</i></div><small>${r[2]}건</small></li>`).join('');
- period();
+ taxInit();period();
 }
 async function route(){
  const h=location.hash.match(/^#a-(.+)-(\d+)$/),a=h&&A.find(a=>a.id==decodeURIComponent(h[1])),t=++ticket;
