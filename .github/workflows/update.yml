@@ -3,7 +3,13 @@ name: 시세 업데이트
 on:
   schedule:
     - cron: "17 22 * * *"   # 매일 한국 시간 오전 7시 17분
+    - cron: "47 1 * * *"    # 오전 10시 47분: 아침에 실패했을 때만 다시 받음
   workflow_dispatch:         # Actions 화면에서 직접 실행
+    inputs:
+      only_supply:
+        description: 공급면적만 이어서 모으기
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -22,6 +28,7 @@ jobs:
       - name: 국토부에서 새 거래 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          SKIP_IF_TODAY: ${{ (github.event.schedule == '47 1 * * *' || inputs.only_supply) && '1' || '' }}
         run: python3 -u update.py
       - name: 공급면적 이어서 모으기
         continue-on-error: true

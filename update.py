@@ -135,6 +135,9 @@ def main():
         old = json.load(open(f"{OUT}/index.json", encoding="utf-8"))
     except (OSError, ValueError):
         old = {}
+    if os.environ.get("SKIP_IF_TODAY") and old.get("updated") == today.isoformat() and not rebuild:
+        print("오늘 자료를 이미 받았습니다.")
+        return
     need = months(today, YEARS * 12 + 1)
     recent = months(today, AGAIN)
     redo = old.get("since", "999999") > need[0]               # 보관 기간을 늘렸거나 첫 실행
