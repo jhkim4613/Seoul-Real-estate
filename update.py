@@ -16,6 +16,7 @@ SALE, RENT = "RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev", "RTMSDataSvcApt
 GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구"}
 OUT = "data"
 YEARS = 10       # 보관할 기간
+RENT_MINUTES = float(os.environ.get("RENT_MINUTES") or 30)   # 한 번 실행할 때 전세 자료에 쓸 시간
 AGAIN = 13       # 매일 다시 받는 최근 개월 수 (늦은 신고와 취소 반영)
 
 
@@ -29,30 +30,34 @@ def months(today, n):
     return [f"{i // 12}{i % 12 + 1:02d}" for i in range(k - n + 1, k + 1)]
 
 
-def fetch(key, api, gu, ym):
+class Fail(Exception):
+    """국토부에서 자료를 받지 못함"""
+
+
+def fetch(key, api, gu, ym, tries=8):
     """한 구의 한 달 치 자료를 모두 받는다."""
     rows, page = [], 1
     while True:
         q = urllib.parse.urlencode({"serviceKey": key, "LAWD_CD": gu, "DEAL_YMD": ym, "pageNo": page, "numOfRows": 1000})
         req = urllib.request.Request(BASE + api + "?" + q, headers={"User-Agent": "Mozilla/5.0 banpo-price"})
-        for t in range(8):
+        for t in range(tries):
             try:
                 with urllib.request.urlopen(req, timeout=40) as r:
                     root = ET.fromstring(r.read())
                 break
             except urllib.error.HTTPError as e:
                 if e.code in (401, 403):
-                    stop(f"인증키가 거절됐습니다 (HTTP {e.code}). 키를 다시 확인하거나, 신청 직후라면 조금 뒤에 다시 실행하세요.")
+                    raise Fail(f"인증키가 거절됐습니다 (HTTP {e.code}). 키를 다시 확인하거나, 신청 직후라면 조금 뒤에 다시 실행하세요.")
                 err = f"HTTP {e.code}"
             except (OSError, ET.ParseError) as e:
                 err = str(getattr(e, "reason", "") or type(e).__name__)
             print(f"  {gu} {ym} 다시 시도 {t + 1}: {err}")
-            if t == 7:
-                stop(f"{gu} {ym} 자료를 받지 못했습니다 ({err}). 잠시 뒤 다시 실행하세요.")
+            if t == tries - 1:
+                raise Fail(f"{gu} {ym} 자료를 받지 못했습니다 ({err}). 잠시 뒤 다시 실행하세요.")
             time.sleep(min(60, 5 * 2 ** t))
         code = (root.findtext(".//resultCode") or root.findtext(".//returnReasonCode") or "").strip()
         if code not in ("00", "000"):
-            stop(f"국토부 응답 오류 {code}: {root.findtext('.//resultMsg') or root.findtext('.//returnAuthMsg') or ''}")
+            raise Fail(f"국토부 응답 오류 {code}: {root.findtext('.//resultMsg') or root.findtext('.//returnAuthMsg') or ''}")
         items = root.findall(".//item")
         rows += items
         if not items or len(rows) >= int(root.findtext(".//totalCount") or 0):
@@ -156,8 +161,10 @@ def main():
                     deals[i] = [d for d in ds if d[0] < start]
 
     def job(a):
-        rows = [r for r in (parse(a[0], it) for it in fetch(key, SALE, *a)) if r]
-        return a, rows
+        try:
+            return a, [r for r in (parse(a[0], it) for it in fetch(key, SALE, *a)) if r]
+        except Fail as e:
+            stop(str(e))
 
     def load(p):
         try:
@@ -182,40 +189,66 @@ def main():
         if not count[g] and not rebuild:
             stop(f"{GU[g]} 거래가 한 건도 없습니다. 기존 자료를 그대로 둡니다.")
 
-    # 전세: 분기별 중간값(갱신 계약 제외)은 오래 보관하고, 낱개 계약은 다시 받는 기간만 둔다
-    old_rent = {p: load(p) for p in glob.glob(f"{OUT}/rent/*.json")}
-    rent_have = {os.path.basename(p)[:5] for p in old_rent} & have
-    rq = quarter(f"{recent[0][:4]}-{recent[0][4:]}-01")          # 분기 첫 달부터 다시 받아야 분기 값이 온전하다
-    k = months(today, AGAIN + 3)
-    part = [m for m in k if f"{m[:4]}-{m[4:]}" >= rq]
-    rplan = {g: [] if rebuild else part if g in rent_have else need for g in GU}
-    rents = collections.defaultdict(set)
-    rjobs = [(g, ym) for g in GU for ym in rplan[g]]
-    print(f"전월세 {len(rjobs)}건을 받습니다.", flush=True)
-    with ThreadPoolExecutor(3) as pool:
-        for n, rows in enumerate(pool.map(lambda a: [r for r in map(parse_rent, fetch(key, RENT, *a)) if r], rjobs), 1):
-            for i, jibun, d in rows:
-                rents[i].add(tuple(d))
-                m = jibun.split("-")
-                if i not in lots and all(x.isdigit() for x in m):
-                    lots[i] = [m[0].zfill(4), (m[1] if len(m) > 1 else "0").zfill(4)]
-            if n % 100 == 0:
-                print(f"  {n}/{len(rjobs)}", flush=True)
-    rq_all = {}      # 단지 id: {평형: {분기: [중간값, 건수]}}
-    rd_all = {}      # 단지 id: 최근 계약들
-    for p, f in old_rent.items():
-        for i, v in f.items():
-            rq_all[i] = {int(s): {q: [m, n] for q, m, n in r if rebuild or q < rq} for s, r in v["q"].items()}
-            if rebuild:
-                rd_all[i] = [tuple(d) for d in v["d"]]
-    for i, ds in rents.items():
-        rd_all[i] = sorted(d for d in ds if d[0] >= rq)
-        tmp = collections.defaultdict(list)
-        for d in ds:
-            if d[4] != 1:
-                tmp[int(d[1]), quarter(d[0])].append(d[3])
-        for (z, q), v in tmp.items():
-            rq_all.setdefault(i, {}).setdefault(z, {})[q] = [round(median(v), 4), len(v)]
+    # 전세: 분기별 중간값(갱신 계약 제외)은 오래 보관하고, 낱개 계약은 최근 1년 남짓만 둔다.
+    # 최근 것부터 분기 단위로 받아 나가고, 시간이 다 되거나 서버가 막히면 받은 데까지만 저장한다. 매매 자료에는 영향이 없다.
+    rq_all, rd_all = {}, {}          # 단지 id: {평형: {분기: [중간값, 건수]}} / 단지 id: 최근 계약들
+    for p in glob.glob(f"{OUT}/rent/*.json"):
+        for i, v in load(p).items():
+            rq_all[i] = {int(z): {q: [m, n] for q, m, n in r} for z, r in v["q"].items()}
+            rd_all[i] = [tuple(d) for d in v["d"]]
+    reach = load(f"{OUT}/rent_reach.json")                        # 구별로 어느 분기까지 받았는지
+    every = collections.defaultdict(list)
+    for m in need:
+        every[quarter(f"{m[:4]}-{m[4:]}-01")].append(m)
+    rq = quarter(f"{recent[0][:4]}-{recent[0][4:]}-01")
+    if not any(rq == q for q in every):
+        rq = min(every)
+    deadline, t0 = time.time() + RENT_MINUTES * 60, time.time()
+
+    def rent_gu(g):
+        """한 구: 최근 분기들을 새로 받고, 아직 안 받은 과거를 최근 쪽부터 채운다"""
+        last = reach.get(g, rq)
+        old_q = [q for q in sorted(every, reverse=True) if q < last]
+        out, lo = [], reach.get(g)
+        for qs in [[q for q in every if q >= rq]] + [[q] for q in old_q]:
+            if time.time() > deadline:
+                break
+            try:
+                got = [r for q in qs for m in every[q] for r in map(parse_rent, fetch(key, RENT, g, m, 5)) if r]
+            except Fail as e:
+                print(f"  {GU[g]} 전세는 여기까지: {e}", flush=True)
+                break
+            out += got
+            lo = min(lo or qs[0], min(qs))
+        return g, out, lo
+
+    if not rebuild:
+        with ThreadPoolExecutor(3) as pool:
+            for g, rows, lo in pool.map(rent_gu, GU):
+                if not rows:
+                    continue
+                reach[g] = lo
+                new = collections.defaultdict(set)
+                for i, jibun, d in rows:
+                    new[i].add(tuple(d))
+                    m = jibun.split("-")
+                    if i not in lots and all(x.isdigit() for x in m):
+                        lots[i] = [m[0].zfill(4), (m[1] if len(m) > 1 else "0").zfill(4)]
+                for i in {i for i in rd_all if i in info and info[i][1].startswith(g)}:
+                    rd_all[i] = []                                  # 최근 기간은 통째로 바꾼다 (취소, 정정 반영)
+                    for r in rq_all[i].values():
+                        for q in [q for q in r if q >= rq]:
+                            del r[q]
+                for i, ds in new.items():
+                    rd_all[i] = sorted(d for d in ds if d[0] >= rq)
+                    tmp = collections.defaultdict(list)
+                    for d in ds:
+                        if d[4] != 1:
+                            tmp[int(d[1]), quarter(d[0])].append(d[3])
+                    for (z, q), v in tmp.items():
+                        rq_all.setdefault(i, {}).setdefault(z, {})[q] = [round(median(v), 4), len(v)]
+                print(f"{GU[g]} 전세: {len(rows):,}건, {lo}부터", flush=True)
+        print(f"전세 {round((time.time() - t0) / 60)}분", flush=True)
 
     def back(m):
         k = today.year * 12 + today.month - 1 - m
@@ -292,6 +325,7 @@ def main():
             if q or ds:
                 rows.append(f'{J(i)}:{{"q":{J(q)},\n"d":[' + ",\n".join(J(d) for d in ds) + "]}")
         dump(f"{OUT}/rent/{dc}.json", "{" + ",\n".join(rows) + "}\n")
+    dump(f"{OUT}/rent_reach.json", J(reach) + "\n")
     dump(f"{OUT}/lots.json", "{\n" + ",\n".join(f"{J(i)}:{J(lots[i])}" for i in sorted(lots) if i in info) + "\n}\n")
     since = old["since"] if have else need[0]
     dump(f"{OUT}/index.json", '{"updated":"%s","since":"%s",\n"gu":%s,\n"dongs":%s,\n"apts":[\n%s\n]}\n' % (
