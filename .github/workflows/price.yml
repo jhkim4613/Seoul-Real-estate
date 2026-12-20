@@ -9,7 +9,10 @@ on:
     inputs:
       calls:
         description: 한 대가 조회할 최대 횟수
-        default: "3000"
+        default: "4500"
+      minutes:
+        description: 최대 몇 분
+        default: "100"
 
 concurrency:
   group: price
@@ -29,7 +32,8 @@ jobs:
       - env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           PRICE_PART: ${{ matrix.part }}
-          PRICE_CALLS: ${{ inputs.calls || '3000' }}
+          PRICE_CALLS: ${{ inputs.calls || '4500' }}
+          PRICE_MINUTES: ${{ inputs.minutes || '100' }}
         run: python3 -u price.py
       - name: 저장
         if: ${{ !cancelled() }}

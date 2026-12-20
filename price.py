@@ -18,6 +18,7 @@ class Stop(Exception):
     pass
 
 
+pages = ThreadPoolExecutor(8)       # 쪽을 동시에 받는 일꾼
 lock, used, t0 = threading.Lock(), collections.Counter(), time.time()
 
 
@@ -54,8 +55,8 @@ def page(key, op, lot, n, tries=7, **more):
 
 def full(key, op, lot, **more):
     n, rows = page(key, op, lot, 1, **more)
-    for p in range(2, (n + 99) // 100 + 1):
-        rows += page(key, op, lot, p, **more)[1]
+    for r in pages.map(lambda p: page(key, op, lot, p, **more)[1], range(2, (n + 99) // 100 + 1)):
+        rows += r
     return rows
 
 
@@ -76,12 +77,12 @@ def prices(key, lot, year):
 
 def sizes(key, lot, want):
     """몇 쪽만 골라 {대장번호: 전용면적(정수)}. 거래되는 평형이 세 세대씩 확인되면 멈춘다"""
-    got, n, pages, order = {}, 1, None, iter(())
+    got, n, last, order = {}, 1, None, iter(())
     while n:
         cnt, rows = page(key, "getBrExposPubuseAreaInfo", lot, n)
-        if pages is None:
-            pages = (cnt + 99) // 100
-            order = iter(p for p in dict.fromkeys(1 + (pages - 1) * k // 7 for k in (4, 2, 6, 1, 5, 3, 7)) if p > 1)
+        if last is None:
+            last = (cnt + 99) // 100
+            order = iter(p for p in dict.fromkeys(1 + (last - 1) * k // 7 for k in (4, 2, 6, 1, 5, 3, 7)) if p > 1)
         own = collections.defaultdict(list)
         for r in rows:
             if r.get("exposPubuseGbCdNm") == "전유":
@@ -158,10 +159,10 @@ def main():
         n["단지"] += 1
         n["공시가격 있음"] += bool(r["u"])
         n["평형까지 확인"] += bool(r["s"])
-        if n["단지"] % 20 == 1:
+        if n["단지"] % 10 == 1:
             print(f"  {time.time() - t0:.0f}초 {dict(n)} {a[1]}", flush=True)
 
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(3) as pool:
         list(pool.map(job, todo))
     print(f"{(time.time() - t0) / 60:.0f}분, 조회 {dict(used)}, {dict(n)}, 멈춘 까닭: {halt[:1] or '끝까지 받음'}")
 
