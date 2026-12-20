@@ -42,6 +42,7 @@ svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}
 #gus b{display:block;font-size:clamp(19px,3.2vw,26px);font-weight:700;letter-spacing:-.03em;white-space:nowrap}
 #gus span{font-size:15px;font-weight:600}#gus span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
 #gus small{font-size:13px;display:block}
+@media(max-width:480px){#gus{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #gc{height:280px}
 .link{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:16px;min-height:52px;padding:10px 18px;border-radius:14px;background:var(--pale);color:var(--deep);font-weight:600;text-decoration:none}
 </style>
@@ -67,7 +68,7 @@ select{appearance:none;width:100%;height:48px;border:0;border-radius:14px;paddin
 .rows>li{padding:13px 0}#list>li{padding:0}
 #list button{padding:13px 10px;margin:0 -10px;width:calc(100% + 20px);border-radius:14px}#list button:hover{background:#f6f7f9}
 .rows b{display:block;font-size:17px;font-weight:600}.rows span{font-size:14px;color:var(--soft);display:block}
-.rows .r{text-align:right;flex:none}.rows .r b{font-weight:700}.rows .r .down{color:var(--blue)}.rows .r .up{color:var(--red)}
+.rows i{font-style:normal;display:inline-block}.rows .r{text-align:right;flex:none}.rows .r b{font-weight:700}.rows .r .down{color:var(--blue)}.rows .r .up{color:var(--red)}
 </style>
 <section class="card">
  <h2>단지 찾아보기</h2>
@@ -220,7 +221,7 @@ function list(){
  $('trend').hidden=!!raw;
  for(const b of $('fg').children)b.setAttribute('aria-pressed',b.dataset.g==gu);
  $('n').textContent=L.length?`${L.length.toLocaleString('ko')}개 단지예요. 단지마다 거래가 가장 많은 평형의 최근 실거래가를 보여줘요.`+(o=='f'?' 1년 안에 거래가 있고 10년 동안 5건 이상 팔린 평형만 골랐고, 직거래는 뺐어요.':o=='y'?' 1년 안에 거래된 평형만 골랐고, 직거래는 뺐어요.':o=='s'?' 1년 안에 거래됐고 공급면적을 확인한 평형만 골랐어요.':o=='j'||o=='k'?' 최근 매매와 신규 전세가 각각 3건 이상인 평형만 골랐어요.':''):'찾는 단지가 없어요. 이름을 짧게 줄이거나 구와 동을 전체로 바꿔 보세요.';
- $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡${r.sr?' ('+pyeong(r.m2,r.sr)+')':''}</span><span>${r.sr?'공급 평당 '+pyt(r.sy):'전용 평당 '+pyt(r.py)}${r.jr?', 전세가율 '+Math.round(r.jr*100)+'%':''}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
+ $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡${r.sr?' ('+pyeong(r.m2,r.sr)+')':''}</span><span>${r.sr?'공급 평당 '+pyt(r.sy):'전용 평당 '+pyt(r.py)}${r.jr?', <i>전세가율 '+Math.round(r.jr*100)+'%</i>':''}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
  $('lm').hidden=L.length<=lim;$('lm').textContent=`더 보기 (${Math.min(lim,L.length)}/${L.length.toLocaleString('ko')})`;
 }
 const again=()=>{lim=30;list()};
@@ -252,7 +253,7 @@ function chart(){
  if(long&&vis.length){ // 분기별 중간값 선
   const q={};for(const d of vis){const k=d[0].slice(0,4)+Math.floor((d[0].slice(5,7)-1)/3);(q[k]??=[]).push(d)}
   const l=Object.values(q).map(g=>[X(g.reduce((n,d)=>n+day(d[0]),0)/g.length),med(g.map(d=>d[3]))]),a=l[0],b=l.at(-1);
-  h+=`<polyline points="${l.map(p=>p[0]+','+y(p[1])).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${b[0]}" cy="${y(b[1])}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`+lab(b[0],b[1],28)+(b[0]-a[0]>70?lab(a[0]+8,a[1],28):'');
+  h+=`<polyline points="${l.map(p=>p[0]+','+y(p[1])).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${b[0]}" cy="${y(b[1])}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`+lab(b[0],b[1],28)+(b[0]-a[0]>70?lab(a[0]+8,a[1],-16):'');
  }else if(vis.length){
   const b=[...vis].sort((p,q)=>p[3]-q[3]),lo=b[0],hi=b.at(-1);
   h+=lab(x(hi[0]),hi[3],y(hi[3])-y(top[3])<22?24:-13)+(lo!=hi&&y(lo[3])-y(hi[3])>30?lab(x(lo[0]),lo[3],24):'');
