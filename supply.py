@@ -49,7 +49,7 @@ def page(key, lot, n):
     raise Stop
 
 
-def units(rows, cut, areas, floor):
+def units(rows, cut, areas, old):
     """세대별로 묶어 (전용면적, 공급/전용 비율)을 낸다. 규칙에 안 맞는 세대는 버린다."""
     by = collections.OrderedDict()
     for r in rows:
@@ -59,7 +59,7 @@ def units(rows, cut, areas, floor):
         own = [r[5] for r in rs if r[1] == "전유"]
         if len(own) != 1 or not any(abs(own[0] - a) < .06 for a in areas):
             continue
-        add = vague = 0
+        add = vague = under = 0
         for _, kind, part, fl, use, area in rs:
             if kind != "공용" or part != "주건축물":
                 continue
@@ -68,11 +68,17 @@ def units(rows, cut, areas, floor):
                 add += area
             elif not bad or good:
                 vague += area
-        if vague <= .02 * own[0] and floor <= (own[0] + add) / own[0] <= 1.75:
+            else:
+                under += area
+        # 1998년 이전 단지는 본건물에 지하실, 대피소를 따로 적은 경우 실제 분양 평형과 달라서 쓰지 않는다
+        if old and under > .03 * own[0]:
+            continue
+        if vague <= .02 * own[0] and (1.15 if old else 1.10) <= (own[0] + add) / own[0] <= 1.75:
             yield int(own[0]), (own[0] + add) / own[0]
 
 
-def one(key, i, lot, sizes, areas, floor):
+def one(key, i, lot, sizes, areas, old):
+    """sizes: {평형: 거래 수}. 거래의 95%를 차지하는 평형을 확인하면 멈춘다"""
     got, seen, n, total = collections.defaultdict(list), 0, 1, None
     while True:
         cnt, rows = page(key, lot, n)
@@ -80,11 +86,11 @@ def one(key, i, lot, sizes, areas, floor):
         if total is None:
             total = pages
             # 첫 쪽 다음에는 전체에 고르게 흩어진 쪽을 본다
-            order = iter(dict.fromkeys(min(total, 2 + (total - 1) * k // 9) for k in range(9)))
-        for s, r in units(rows, (n > 1, n < total), areas, floor):
+            order = iter(dict.fromkeys(min(total, 2 + (total - 1) * k // 7) for k in range(7)))
+        for s, r in units(rows, (n > 1, n < total), areas, old):
             got[s].append(r)
         seen += 1
-        if not total or all(len(got.get(s, [])) >= 2 for s in sizes) or (seen >= 3 and not got):
+        if not total or sum(c for s, c in sizes.items() if len(got.get(s, [])) >= 2) >= .95 * sum(sizes.values()) or (seen >= 3 and not got):
             break
         n = next((p for p in order if p > 1), None)
         if n is None:
@@ -116,8 +122,8 @@ def main():
     def job(a):
         bun, ji = lots[a[0]]
         lot = {"sigunguCd": a[2][:5], "bjdongCd": a[2][6:], "platGbCd": 0, "bun": bun, "ji": ji}
-        try:    # 오래된 단지는 대장에 공용면적이 덜 적힌 경우가 있어 더 엄격하게 본다
-            return a[0], one(key, a[0], lot, [s[0] for s in a[4]], areas[a[0]], 1.10 if a[3] >= 1998 else 1.15)
+        try:
+            return a[0], one(key, a[0], lot, {s[0]: s[1] for s in a[4]}, areas[a[0]], a[3] < 1998)
         except Stop:
             return a[0], None
         except Exception as e:      # 한 단지 때문에 전체가 멈추지 않게
