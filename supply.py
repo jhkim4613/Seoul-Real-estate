@@ -8,8 +8,8 @@ from statistics import median
 
 URL = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
 OUT = "data/supply.json"
-CALLS = int(os.environ.get("SUPPLY_CALLS") or 1500)      # 한 번 실행할 때 최대 조회 수
-MINUTES = float(os.environ.get("SUPPLY_MINUTES") or 25)  # 최대 실행 시간
+CALLS = int(os.environ.get("SUPPLY_CALLS") or 3000)      # 한 번 실행할 때 최대 조회 수
+MINUTES = float(os.environ.get("SUPPLY_MINUTES") or 45)  # 최대 실행 시간
 AGAIN = 180                                              # 못 구한 단지를 다시 찾아볼 때까지 며칠
 
 GOOD = re.compile(r"계단|복도|벽|승강|엘리|ELEV|E/?V|홀|현관|로비|발코니|코아|^(공유면적|공용면적|공용|세대공용|전용공용부|주거공용)$", re.I)
@@ -84,7 +84,7 @@ def one(key, i, lot, sizes, areas, floor):
         for s, r in units(rows, (n > 1, n < total), areas, floor):
             got[s].append(r)
         seen += 1
-        if not total or all(len(got[s]) >= 2 for s in sizes) or (seen >= 3 and not got):
+        if not total or all(len(got.get(s, [])) >= 2 for s in sizes) or (seen >= 3 and not got):
             break
         n = next((p for p in order if p > 1), None)
         if n is None:
@@ -119,6 +119,9 @@ def main():
         try:    # 오래된 단지는 대장에 공용면적이 덜 적힌 경우가 있어 더 엄격하게 본다
             return a[0], one(key, a[0], lot, [s[0] for s in a[4]], areas[a[0]], 1.10 if a[3] >= 1998 else 1.15)
         except Stop:
+            return a[0], None
+        except Exception as e:      # 한 단지 때문에 전체가 멈추지 않게
+            print(f"  {a[1]}: {type(e).__name__} {e}", flush=True)
             return a[0], None
 
     n = ok = 0
