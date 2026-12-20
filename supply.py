@@ -70,10 +70,11 @@ def units(rows, cut, areas, old):
                 vague += area
             else:
                 under += area
-        # 1998년 이전 단지는 본건물에 지하실, 대피소를 따로 적은 경우 실제 분양 평형과 달라서 쓰지 않는다
+        # 1998년 이전 단지는 본건물에 지하실, 대피소를 따로 적었거나 공용면적이 적게 적힌 경우
+        # 실제 분양 평형과 달라서 쓰지 않는다
         if old and under > .03 * own[0]:
             continue
-        if vague <= .02 * own[0] and (1.15 if old else 1.10) <= (own[0] + add) / own[0] <= 1.75:
+        if vague <= .02 * own[0] and (1.25 if old else 1.10) <= (own[0] + add) / own[0] <= 1.75:
             yield int(own[0]), (own[0] + add) / own[0]
 
 
