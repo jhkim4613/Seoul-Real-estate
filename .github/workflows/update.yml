@@ -14,7 +14,7 @@ jobs:
   data:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     permissions:
       contents: write
     steps:
@@ -23,6 +23,11 @@ jobs:
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
         run: python3 -u update.py
+      - name: 공급면적 이어서 모으기
+        continue-on-error: true
+        env:
+          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+        run: python3 -u supply.py && python3 update.py --rebuild
       - name: 바뀐 자료 저장
         run: |
           git config user.name "github-actions[bot]"
