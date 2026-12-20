@@ -15,25 +15,32 @@ def get(path, **q):
         except Exception as e:
             print("  재시도", type(e).__name__); time.sleep(5 * 2 ** t)
     return "실패", "", 0, []
-print("== 전월세")
-for g, m in (("11680", "202611"), ("11680", "202012")):
-    c, msg, n, it = get("RTMSDataSvcAptRent/getRTMSDataSvcAptRent", LAWD_CD=g, DEAL_YMD=m, numOfRows=1000, pageNo=1)
-    print(g, m, c, msg, n, len(it))
-    if it:
-        print(" 항목", sorted({k for i in it for k in i}))
-        e = [i for i in it if i.get("aptNm") == "은마"][:3]
-        for i in e: print("  ", i)
-        print(" 계약유형", collections.Counter(i.get("contractType") for i in it), "전세", sum(i.get("monthlyRent") in ("0", "") for i in it), "aptSeq 빈값", sum(not i.get("aptSeq") for i in it))
-print("== 매매(지번 확인) + 건축물대장")
-want = {"11680": ["은마", "래미안대치팰리스"], "11200": ["센트라스"], "11710": ["파크리오", "헬리오시티"], "11650": ["래미안퍼스티지", "래미안원베일리"]}
-for g, names in want.items():
-    seen = {}
-    for m in ("202611", "202610"):
+
+import json, random
+from concurrent.futures import ThreadPoolExecutor
+t0 = time.time()
+D = json.load(open("data/index.json")); rank = {a[0]: sum(x[1] for x in a[4]) for a in D["apts"]}
+J = {}
+for g in ("11650", "11680", "11710", "11440", "11170", "11200"):
+    for m in ("202611", "202610", "202609", "202607", "202605"):
         for i in get("RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev", LAWD_CD=g, DEAL_YMD=m, numOfRows=1000, pageNo=1)[3]:
-            if i.get("aptNm") in names: seen.setdefault(i["aptNm"], i)
-    for nm, i in seen.items():
-        print("--", nm, {k: i.get(k) for k in ("umdCd", "landCd", "bonbun", "bubun", "jibun", "aptSeq", "excluUseAr")})
-        c, msg, n, it = get("BldRgstHubService/getBrExposPubuseAreaInfo", sigunguCd=g, bjdongCd=i.get("umdCd"), platGbCd="0", bun=i.get("bonbun", "").zfill(4), ji=i.get("bubun", "").zfill(4), numOfRows=100, pageNo=1)
-        print("  대장", c, msg, "총", n, "받음", len(it))
-        if it and nm in ("은마",): print("  항목", list(it[0]))
-        for r in it[:14]: print("   ", r.get("dongNm"), r.get("hoNm"), r.get("flrNoNm"), "|", r.get("exposPubuseGbCdNm"), r.get("mainAtchGbCdNm"), r.get("mainPurpsCdNm"), "/", r.get("etcPurps"), r.get("area"))
+            J[i["aptSeq"]] = (g, i["umdCd"], i.get("landCd"), i["bonbun"].zfill(4), i["bubun"].zfill(4), i["aptNm"])
+print("지번", len(J), round(time.time() - t0))
+ids = sorted(J, key=lambda i: -rank.get(i, 0)); random.seed(1)
+pick = ids[:90] + random.sample(ids[90:], 130)
+def q(i, rows=100, page=1):
+    g, u, l, b, j, n = J[i]
+    return get("BldRgstHubService/getBrExposPubuseAreaInfo", sigunguCd=g, bjdongCd=u, platGbCd="0", bun=b, ji=j, numOfRows=rows, pageNo=page)
+for r in (500, 1000):
+    c, m, n, it = q(ids[0], r); print("한 번에", r, "→", c, n, len(it))
+print("산 지번(landCd≠1)", sum(v[2] not in ("1", None) for v in J.values()))
+out = {}
+def one(i):
+    c, m, n, it = q(i)
+    return i, c, n, [[r.get(k) for k in ("dongNm", "hoNm", "flrNoNm", "exposPubuseGbCdNm", "mainAtchGbCdNm", "mainPurpsCdNm", "etcPurps", "area")] for r in it]
+t0 = time.time()
+with ThreadPoolExecutor(3) as p:
+    for i, c, n, rows in p.map(one, pick):
+        out[i] = {"name": J[i][5], "code": c, "total": n, "rows": rows}
+print("조회", len(out), "초", round(time.time() - t0), collections.Counter((v["code"], v["total"] > 0) for v in out.values()))
+json.dump(out, open("probe.json", "w"), ensure_ascii=False)
