@@ -1,74 +1,13 @@
 name: 시세 업데이트
-
 on:
-  schedule:
-    - cron: "17 22 * * *"   # 매일 한국 시간 오전 7시 17분
-    - cron: "47 1 * * *"    # 오전 10시 47분: 아침에 실패했을 때만 다시 받음
-  workflow_dispatch:         # Actions 화면에서 직접 실행
-    inputs:
-      only_supply:
-        description: 공급면적만 이어서 모으기
-        type: boolean
-        default: false
-  push:
-    branches: [main]
-
-concurrency:
-  group: site-${{ github.ref_name }}
-
+  workflow_dispatch:
 jobs:
-  data:
-    if: github.event_name != 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
-    permissions:
-      contents: write
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 9
+    strategy: {fail-fast: false, matrix: {os: [ubuntu-latest, ubuntu-22.04]}}
     steps:
       - uses: actions/checkout@v6
-      - name: 국토부에서 새 거래 받기
-        env:
+      - env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-          SKIP_IF_TODAY: ${{ (github.event.schedule == '47 1 * * *' || inputs.only_supply) && '1' || '' }}
-        run: python3 -u update.py
-      - name: 공급면적 이어서 모으기
-        continue-on-error: true
-        env:
-          DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
-        run: python3 -u supply.py && python3 update.py --rebuild
-      - name: 바뀐 자료 저장
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data
-          git diff --cached --quiet || (git commit -m "시세 업데이트" && git push)
-
-  site:   # 공개 사이트에는 main 만 올라갑니다
-    needs: data
-    if: ${{ !cancelled() && needs.data.result != 'failure' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url || steps.again.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: main
-      - name: 사이트 파일 모으기
-        run: mkdir _site && cp -r *.html *.js data _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
-      - id: deploy
-        continue-on-error: true
-        uses: actions/deploy-pages@v4
-      - name: 실패하면 1분 쉬고 다시 올리기
-        if: steps.deploy.outcome == 'failure'
-        run: sleep 60
-      - id: again
-        if: steps.deploy.outcome == 'failure'
-        uses: actions/deploy-pages@v4
+        run: python3 -u probe.py
