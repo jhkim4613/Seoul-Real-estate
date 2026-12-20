@@ -18,7 +18,7 @@ p{margin:0}button,select,input{font:inherit;color:inherit}button{cursor:pointer;
 .note{color:var(--soft);font-size:14px}
 .up{color:var(--red)}.down{color:var(--blue)}
 :focus-visible{outline:3px solid #8db3ff;outline-offset:2px}
-svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}
+svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{font-size:13px;fill:var(--soft)}
 .more{display:block;width:100%;min-height:50px;margin-top:10px;background:var(--fill);border-radius:14px;font-weight:600}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
@@ -43,7 +43,7 @@ svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}
 #gus span{font-size:15px;font-weight:600}#gus span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
 #gus small{font-size:13px;display:block}
 @media(max-width:480px){#gus{grid-template-columns:repeat(2,minmax(0,1fr))}}
-#gc{height:280px}
+#gc{height:280px;touch-action:pan-y;cursor:pointer}
 .link{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:16px;min-height:52px;padding:10px 18px;border-radius:14px;background:var(--pale);color:var(--deep);font-weight:600;text-decoration:none}
 </style>
 <section class="card" id="trend">
@@ -51,7 +51,8 @@ svg{display:block;width:100%}svg text{font-size:13px;fill:var(--soft)}
  <p class="note" style="margin-top:6px">금액은 전용 84㎡, 전용면적 평당가는 모든 평형의 최근 3개월 중간값이에요. 전세가율과 등락, 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 구를 누르면 그 구만 또렷하게 보여요.</p>
  <div id="gus"></div>
  <div id="gk" class="seg" role="group" aria-label="차트 종류"><button data-k="q">매매가 흐름</button><button data-k="jq">전세가율</button></div>
- <svg id="gc" role="img" aria-label="구별 10년 흐름 차트"></svg>
+ <div id="gr" class="read" role="status"></div>
+ <svg id="gc" tabindex="0" role="img" aria-label="구별 10년 흐름 차트. 좌우 화살표로 시점을 옮길 수 있어요"></svg>
  <a class="link" href="banpo.html">반포 대표 5단지 한눈에 비교하기 <span aria-hidden="true">›</span></a>
 </section>
 
@@ -98,7 +99,13 @@ dd small{display:block;font-size:13px;font-weight:500;color:var(--soft);letter-s
 .seg [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px #0000001f}
 #ch{height:320px;touch-action:pan-y;cursor:pointer}
 svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:#fff;stroke-width:4px}
-#read{background:var(--pale);color:var(--deep);border-radius:14px;padding:12px 16px;margin-top:8px;font-weight:600}
+.read{background:#f6f7f9;border-radius:16px;padding:14px 16px;margin:10px 0}
+.read h3{font-size:16px;margin:0 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;align-items:baseline}.read h3 small{font-size:13px;font-weight:500;color:var(--soft)}
+.vals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
+.vals span{font-size:14px;color:var(--soft);display:block;line-height:1.4}.vals span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.vals b{display:block;font-size:clamp(17px,2.5vw,20px);font-weight:700;color:var(--ink);letter-spacing:-.02em}.vals small{font-size:13px}
+@media(max-width:600px){.read p{min-height:57px}}
+.read p{margin-top:10px;padding-top:10px;border-top:1px solid #e2e6eb;font-size:15px;font-weight:600}
 #yr{list-style:none;margin:18px 0 0;padding:0}
 #yr li{display:grid;grid-template-columns:48px minmax(0,1fr) 50px;gap:12px;align-items:center;padding:5px 0;font-size:15px;color:var(--soft)}
 #yr i{display:flex;align-items:center;justify-content:flex-end;height:34px;border-radius:9px;background:#d3e2fd;color:var(--ink);font-style:normal;font-weight:700;padding-right:11px;white-space:nowrap;min-width:72px}
@@ -112,8 +119,8 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
  <div class="chips" id="sz" role="group" aria-label="전용면적"></div>
  <dl id="kpi"></dl>
  <div id="per" class="seg" role="group" aria-label="기간"></div>
- <svg id="ch" role="img" aria-label="실거래가 차트"></svg>
- <p id="read"></p>
+ <div id="read" class="read" role="status"></div>
+ <svg id="ch" tabindex="0" role="img" aria-label="매매가, 전세가, 전세가율 차트. 좌우 화살표로 시점을 옮길 수 있어요"></svg>
 </section>
 <section class="card"><h2>해마다 이렇게 바뀌었어요</h2><p class="note" id="yn" style="margin-top:6px"></p><ul id="yr"></ul></section>
 <section class="card"><h2>거래 내역<span id="cnt"></span></h2><div id="kd" class="seg" role="group" aria-label="거래 종류" style="margin:16px 0 4px"><button data-k="s">매매</button><button data-k="r">전세</button></div><ul class="rows" id="tb"></ul><button class="more" id="more"></button></section>
@@ -128,7 +135,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
 <footer class="card foot">
  <section><h2>숫자를 볼 때 알아두세요</h2><ul>
   <li>층, 향, 조망에 따라 같은 평형도 값이 크게 달라요. 거래가 적은 단지는 한두 건에도 중간값이 움직여요.</li>
-  <li><b>전세가율</b>은 같은 단지, 같은 평형의 전세 중간값을 매매 중간값으로 나눈 값이에요. 최근 6개월을 보고, 거래가 없으면 1년을 봐요. 갱신 계약과 월세, 매매 직거래는 뺐어요.</li>
+  <li><b>전세가율</b>은 같은 단지, 같은 평형의 전세 중간값을 매매 중간값으로 나눈 값이에요. 최근 6개월을 보고, 거래가 없으면 1년을 봐요. 차트의 전세가율은 분기별로 나눈 값이에요. 갱신 계약과 월세, 매매 직거래는 뺐어요.</li>
   <li><b>공급면적</b>은 전용면적에 계단, 복도, 벽체 같은 주거공용을 더한 값으로, 건축물대장에서 구했어요. 흔히 부르는 분양 평형과 1~3평 다를 수 있고, 확인되지 않은 평형은 전용면적 평당가만 보여줘요.</li>
   <li>구별 금액은 그때 어떤 단지가 많이 팔렸는지에 따라서도 달라져요. 구끼리 견줄 때는 등락과 차트를 함께 보세요.</li>
   <li>계약 후 30일 안에 신고하기 때문에 최근 한두 달 거래는 더 늘어날 수 있어요.</li>
@@ -172,8 +179,17 @@ const total=A.reduce((n,a)=>n+a.s.reduce((k,r)=>k+r.n,0),0);
 $('lead').textContent=`${A.length.toLocaleString('ko')}개 단지의 10년 치 실거래 ${total.toLocaleString('ko')}건을 볼 수 있어요.`;
 $('upd').textContent=ym(TO)+' '+ +TO.slice(8)+'일 기준이에요.';
 
+/* ── 차트 공통: 분기 ── */
+const qkey=d=>d.slice(0,5)+String(Math.floor((d.slice(5,7)-1)/3)*3+1).padStart(2,0);
+const qname=k=>k.slice(0,4)+'년 '+((k.slice(5)-1)/3+1)+'분기';
+const qmid=k=>{const a=day(k);return Math.min(a+45,Math.max(a+1,(a+Math.min(a+91,day(TO)))/2))}; // 진행 중인 분기는 지난 만큼의 가운데
+const nearest=(a,x)=>a.reduce((p,c)=>!p||Math.abs(c.x-x)<Math.abs(p.x-x)?c:p,null);
+function touch(id,pick,move){const s=$(id),at=e=>{const b=s.getBoundingClientRect();pick(e.clientX-b.left,e.clientY-b.top)};
+ s.addEventListener('click',at);s.addEventListener('pointermove',at);
+ s.addEventListener('keydown',e=>{const n={ArrowLeft:-1,ArrowRight:1}[e.key];if(n){e.preventDefault();move(n)}})}
+
 /* ── 구별 흐름 ── */
-let gu='',kind='q';
+let gu='',kind='q',gq=[],gsel='';
 $('gus').innerHTML=D.gu.map(g=>{const e=g.q.at(-1),o=g.q.find(x=>x[0]==e[0].slice(0,4)-1+e[0].slice(4)),r=o?pc(e[1],o[1]):0;return `<button data-g="${g.id}" style="--c:${CO[g.id]}"><span>${esc(g.name)}</span><b>${g.now[1]?eok(g.now[0].toFixed(1)):'거래 없음'}</b>${g.py[1]?`<small class="note">전용 평당 ${pyt(g.py[0])}</small>`:''}${g.jr[1]?`<small class="note">전세가율 ${Math.round(g.jr[0]*100)}%</small>`:''}<small class="${Math.round(r)?r<0?'down':'up':'note'}">${!o?'':Math.round(r)?'1년 새 '+(r<0?'−':'+')+Math.abs(Math.round(r))+'%':'1년 전과 비슷'}</small></button>`}).join('');
 function axis(W,H,L,R,T,B,lo,hi,months,unit='억'){ // 눈금과 좌표
  const st=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=5)||100,LO=Math.max(0,Math.floor((lo-(hi-lo)*.08)/st)*st),HI=hi+(hi-LO)*.06+.1;
@@ -188,13 +204,21 @@ function trend(){
  const s=$('gc'),W=s.clientWidth;if(!W)return;
  const pct=kind=='jq',q=D.gu.map(g=>g[kind].map(r=>pct?[r[0],r[1]*100,r[2]]:r).filter(r=>r[2]>9&&r[0]>=back(122).slice(0,7))),all=q.flat().map(r=>r[1]);
  const{h,X,y}=axis(W,280,44,62,12,30,Math.min(...all),Math.max(...all),120,pct?'%':'배');for(const b of $('gk').children)b.setAttribute('aria-pressed',b.dataset.k==kind);let o=h;
- const px=r=>Math.max(44,Math.min(X(day(r[0])+45),W-62));
+ const px=r=>Math.max(44,Math.min(X(qmid(r[0])),W-62));
+ const keys=[...new Set(q.flat().map(r=>r[0]))].sort();gq=keys.map(k=>({k,x:px([k]),v:D.gu.map((g,i)=>{const r=q[i].find(r=>r[0]==k);return r&&{g,v:r[1],y:y(r[1])}}).filter(Boolean)}));
  const ends=D.gu.map((g,i)=>({g,r:q[i].at(-1)})).filter(e=>e.r).map(e=>({...e,Y:y(e.r[1])})).sort((a,b)=>a.Y-b.Y);
  ends.forEach((e,i)=>{e.L=i?Math.max(e.Y,ends[i-1].L+18):e.Y});
  D.gu.forEach((g,i)=>o+=`<polyline points="${q[i].map(r=>px(r)+','+y(r[1])).join(' ')}" fill="none" stroke="${CO[g.id]}" stroke-width="${g.id==gu?4:2.5}" opacity="${!gu||g.id==gu?1:.18}" stroke-linejoin="round" stroke-linecap="round"/>`);
  for(const e of ends)o+=`<g opacity="${!gu||e.g.id==gu?1:.3}"><circle cx="${px(e.r)}" cy="${e.Y}" r="5" fill="${CO[e.g.id]}" stroke="#fff" stroke-width="2"/><text x="${px(e.r)+11}" y="${e.L+5}" style="fill:${CO[e.g.id]};font-weight:700;font-size:14px">${esc(e.g.name)}</text></g>`;
- s.innerHTML=o;
+ s.innerHTML=o+'<g id="gx"></g>';gshow(gsel);
 }
+function gshow(k){
+ const p=gq.find(p=>p.k==k)||gq.at(-1);if(!p)return;gsel=k&&p.k==k?k:'';
+ $('gx').innerHTML=gsel?`<line x1="${p.x}" x2="${p.x}" y1="6" y2="250" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>`+p.v.map(c=>`<circle cx="${p.x}" cy="${c.y}" r="5" fill="${CO[c.g.id]}" stroke="#fff" stroke-width="2"/>`).join(''):'';
+ $('gr').innerHTML=`<h3>${qname(p.k)}<small>${gsel?(kind=='jq'?'매매가 대비 전세가':ym(gq[0].k).slice(0,4)+'년 말을 1배로 봤을 때'):'차트를 누르면 그때 수치가 나와요'}</small></h3><div class="vals">`+[...p.v].sort((a,b)=>b.v-a.v).map(c=>`<div style="--c:${CO[c.g.id]}"><span>${esc(c.g.name)}</span><b>${kind=='jq'?c.v.toFixed(1)+'%':c.v.toFixed(2)+'배'}</b></div>`).join('')+'</div>';
+}
+const step=(a,k,n)=>a[Math.max(0,Math.min(a.length-1,(a.findIndex(p=>p.k==k)+a.length)%a.length+n))]?.k;
+touch('gc',x=>gshow(nearest(gq,x)?.k),n=>gshow(step(gq,gsel||gq.at(-1)?.k,n)));
 
 /* ── 목록 ── */
 let lim=30;
@@ -235,33 +259,52 @@ $('lm').addEventListener('click',()=>{lim+=50;list()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){keepY=scrollY;inside=true;location.hash='a-'+encodeURIComponent(b.dataset.id)+'-'+b.dataset.m}});
 
 /* ── 단지 화면 ── */
-let cur,m2,per=120,show=20,kd='s',pts=[],keepY=0,inside=false,ticket=0;const cache={};
+let cur,m2,per=120,show=20,kd='s',pts=[],cq=[],csel='',keepY=0,inside=false,ticket=0;const cache={};
 $('per').innerHTML=PERS.map(p=>`<button data-m="${p[1]}">${p[0]}</button>`).join('');
 const inPer=()=>cur.ds.filter(d=>d[0]>=back(per));
 function chart(){
  const s=$('ch'),W=s.clientWidth,L=48,R=14,H=320;if(!W||!cur?.ds)return;
- const long=per>12,vis=inPer(),top=cur.ds.reduce((p,d)=>d[3]>p[3]?d:p),rq=long?cur.rq.filter(r=>r[0]>=back(per).slice(0,7)):[],rv=long?[]:cur.rd.filter(d=>d[0]>=back(per)),vals=[top[3],...vis.map(d=>d[3]),...rq.map(r=>r[1]),...rv.map(d=>d[3])];
+ const G='#0b9c7a',V='#7a52e8',long=per>12,vis=inPer(),top=cur.ds.reduce((p,d)=>d[3]>p[3]?d:p),rq=long?cur.rq.filter(r=>r[0]>=qkey(back(per))):[],rv=long?[]:cur.rd.filter(d=>d[0]>=back(per)),vals=[top[3],...vis.map(d=>d[3]),...rq.map(r=>r[1]),...rv.map(d=>d[3])];
  const{h:g,X,y}=axis(W,H,L,R,26,30,Math.min(...vals)*(vis.length?1:.8),top[3],per),x=d=>X(day(d));let h=g;
  h+=`<line x1="${L}" x2="${W-R}" y1="${y(top[3])}" y2="${y(top[3])}" stroke="var(--red)" stroke-dasharray="6 5"/>`;
- const G='#0b9c7a';
+ // 분기마다 매매(직거래 제외), 전세(갱신 제외) 중간값과 전세가율
+ const sq={};for(const d of cur.ds)if(!d[4])(sq[qkey(d[0])]??=[]).push(d[3]);
+ cq=[...new Set([...Object.keys(sq),...cur.rq.map(r=>r[0])])].filter(k=>k>=qkey(back(per))).sort().map(k=>{const r=cur.rq.find(r=>r[0]==k),v=sq[k]&&med(sq[k]);return{k,x:Math.max(L,Math.min(X(qmid(k)),W-R)),s:v,sn:sq[k]?.length,j:r?.[1],jn:r?.[2],r:v&&r?r[1]/v*100:0}});
  h+=rv.map(d=>`<circle cx="${x(d[0])}" cy="${y(d[3])}" r="5" fill="${G}" opacity="${d[4]==1?.3:.8}"/>`).join('');
  let gl='';
- if(rq.length){const l=rq.map(r=>[Math.max(L,Math.min(X(day(r[0])+45),W-R)),y(r[1])]),e=l.at(-1);h+=`<polyline points="${l.map(p=>p.join()).join(' ')}" fill="none" stroke="${G}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ if(rq.length){const l=cq.filter(c=>c.j).map(c=>[c.x,y(c.j)]),e=l.at(-1);h+=`<polyline points="${l.map(p=>p.join()).join(' ')}" fill="none" stroke="${G}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
   gl=`<text class="v" x="${Math.min(e[0],W-R)}" y="${Math.min(e[1]+22,H-34)}" text-anchor="end" style="fill:${G}">전세 ${eok(rq.at(-1)[1])}</text>`}
  h+=vis.map(d=>`<circle cx="${x(d[0])}" cy="${y(d[3])}" r="${long?3.5:7}" fill="${long?'#b5cefb':'var(--blue)'}"${long?'':' stroke="#fff" stroke-width="2"'}/>`).join('');
  const lab=(px,v,dy)=>`<text class="v" x="${Math.max(L+20,Math.min(px,W-R-24))}" y="${Math.min(y(v)+dy,H-32)}" text-anchor="middle">${eok(v)}</text>`;
  if(long&&vis.length){ // 분기별 중간값 선
-  const q={};for(const d of vis){const k=d[0].slice(0,4)+Math.floor((d[0].slice(5,7)-1)/3);(q[k]??=[]).push(d)}
-  const l=Object.values(q).map(g=>[X(g.reduce((n,d)=>n+day(d[0]),0)/g.length),med(g.map(d=>d[3]))]),a=l[0],b=l.at(-1);
-  h+=`<polyline points="${l.map(p=>p[0]+','+y(p[1])).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${b[0]}" cy="${y(b[1])}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`+lab(b[0],b[1],28)+(b[0]-a[0]>70?lab(a[0]+8,a[1],-16):'');
+  const l=cq.filter(c=>c.s).map(c=>[c.x,c.s]),a=l[0],b=l.at(-1);
+  if(l.length)h+=`<polyline points="${l.map(p=>p[0]+','+y(p[1])).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${b[0]}" cy="${y(b[1])}" r="6" fill="var(--blue)" stroke="#fff" stroke-width="2"/>`+lab(b[0],b[1],28)+(b[0]-a[0]>70?lab(a[0]+8,a[1],-16):'');
  }else if(vis.length){
   const b=[...vis].sort((p,q)=>p[3]-q[3]),lo=b[0],hi=b.at(-1);
   h+=lab(x(hi[0]),hi[3],y(hi[3])-y(top[3])<22?24:-13)+(lo!=hi&&y(lo[3])-y(hi[3])>30?lab(x(lo[0]),lo[3],24):'');
  }
  h+=`<text class="v" x="${L+6}" y="${y(top[3])-7}" style="fill:var(--red)">최고가 ${eok(top[3])} (${ym(top[0])})</text>`;
  h+=gl;
- s.innerHTML=h+'<circle id="ring" r="9" fill="none" stroke="var(--ink)" stroke-width="2.5" visibility="hidden"/>';
+ // 아래 칸: 전세가율
+ const rs=cq.filter(c=>c.r),P=rs.length?150:0,t=H+34,bt=H+P-12;let ry;
+ if(P){
+  const hi=Math.ceil((Math.max(...rs.map(c=>c.r))+2)/10)*10,lo=Math.max(0,Math.floor((Math.min(...rs.map(c=>c.r))-2)/10)*10),st=hi-lo>40?20:10;ry=v=>t+(hi-v)/(hi-lo)*(bt-t);
+  for(let v=lo;v<=hi;v+=st)h+=`<line x1="${L}" x2="${W-R}" y1="${ry(v)}" y2="${ry(v)}" stroke="var(--line)"/><text x="${L-8}" y="${ry(v)+4}" text-anchor="end">${v}%</text>`;
+  const e=rs.at(-1);
+  h+=`<text class="v" x="${L}" y="${H+16}" style="fill:${V}">전세가율</text><polyline points="${rs.map(c=>c.x+','+ry(c.r)).join(' ')}" fill="none" stroke="${V}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`+(long?'':rs.map(c=>`<circle cx="${c.x}" cy="${ry(c.r)}" r="4" fill="${V}"/>`).join(''))+`<circle cx="${e.x}" cy="${ry(e.r)}" r="6" fill="${V}" stroke="#fff" stroke-width="2"/><text class="v" x="${W-R}" y="${ry(e.r)-12<t-4?ry(e.r)+24:ry(e.r)-12}" text-anchor="end" style="fill:${V}">${Math.round(e.r)}%</text>`;
+ }
+ s.style.height=H+P+'px';
+ s.innerHTML=h+'<g id="cx"></g>';cmark=(c,m)=>{
+  $('cx').innerHTML=(c?`<line x1="${c.x}" x2="${c.x}" y1="26" y2="${P?bt:H-30}" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>`+(long?[[c.s&&y(c.s),'var(--blue)'],[c.j&&y(c.j),G]]:[]).concat([[c.r&&ry(c.r),V]]).filter(p=>p[0]).map(p=>`<circle cx="${c.x}" cy="${p[0]}" r="5.5" fill="${p[1]}" stroke="#fff" stroke-width="2"/>`).join(''):'')+(m?`<circle cx="${m.x}" cy="${m.y}" r="9" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`:'')};
  pts=[...vis.map(d=>({d,x:x(d[0]),y:y(d[3])})),...rv.map(d=>({d,r:1,x:x(d[0]),y:y(d[3])}))];
+ cshow(csel);
+}
+let cmark=()=>{};
+function cshow(k,m){
+ const c=cq.find(c=>c.k==k)||cq.at(-1);csel=k&&c?.k==k?k:'';cmark(csel?c:null,m);
+ if(!c){$('read').innerHTML='<h3>이 기간에는 신고된 거래가 없어요</h3>';return}
+ const box=(n,co,v,s)=>`<div style="--c:${co}"><span>${n}</span><b>${v}</b><small class="note">${s}</small></div>`;
+ $('read').innerHTML=`<h3>${qname(c.k)}<small>${csel?'분기 중간값':'차트를 누르면 그때 수치가 나와요'}</small></h3><div class="vals">`+box('매매','var(--blue)',c.s?eok(c.s):'−',c.s?c.sn+'건':'거래 없음')+box('전세','#0b9c7a',c.j?eok(c.j):'−',c.j?c.jn+'건':'거래 없음')+box('전세가율','#7a52e8',c.r?c.r.toFixed(1)+'%':'−',c.r?'전세 ÷ 매매':'계산할 수 없어요')+'</div>'+(!m?`<p class="note" style="font-weight:500;font-size:14px">${per>12?'연한 점은 매매 하나하나, 선은 분기별 중간값이에요. 점을 누르면 그 거래도 나와요.':'점 하나가 거래 한 건이에요. 흐린 초록 점은 전세 갱신 계약이에요.'}</p>`:`<p>${m.r?`${md(m.d[0])} ${m.d[2]}층 전세 ${eok(m.d[3])}${['',' (갱신)',''][m.d[4]]}`:`${md(m.d[0])} ${m.d[2]}층 매매 ${eok(m.d[3])}${m.d[4]?' (직거래)':''}, ${cur.sr?'공급 평당 '+pyt(per1(m.d[3],m.d[1]*cur.sr)):'전용 평당 '+pyt(per1(m.d[3],m.d[1]))}`}</p>`);
 }
 function deals(){
  for(const b of $('kd').children)b.setAttribute('aria-pressed',b.dataset.k==kd);
@@ -276,7 +319,7 @@ function deals(){
 }
 function period(){
  for(const b of $('per').children)b.setAttribute('aria-pressed',b.dataset.m==per);
- $('read').textContent=!inPer().length?'이 기간에는 신고된 거래가 없어요.':per>12?'연한 점은 매매 하나하나, 파란 선은 매매, 초록 선은 전세의 분기별 중간값이에요. 점을 누르면 날짜와 층이 나와요.':'파란 점은 매매, 초록 점은 전세 한 건이에요. 흐린 초록은 갱신 계약이에요. 누르면 날짜와 층이 나와요.';
+ csel='';
  chart();deals();
 }
 function size(){
@@ -320,13 +363,11 @@ $('per').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&c
 $('more').addEventListener('click',()=>{show+=50;deals()});
 $('kd').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&cur?.ds){kd=b.dataset.k;show=20;deals()}});
 $('back').addEventListener('click',()=>{if(inside)history.back();else location.hash=''});
-const near=e=>{
- const b=$('ch').getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top;let m,k=1600;
+touch('ch',(mx,my)=>{
+ let m,k=per>12?180:900; // 손끝 가까이에 점이 있으면 그 거래도 함께 보여준다
  for(const p of pts){const q=(p.x-mx)**2+(p.y-my)**2;if(q<k){k=q;m=p}}
- if(!m)return;const r=$('ring');r.setAttribute('cx',m.x);r.setAttribute('cy',m.y);r.setAttribute('visibility','visible');
- $('read').textContent=m.r?`${md(m.d[0])} ${m.d[2]}층 전세 ${eok(m.d[3])}${['',' (갱신)',''][m.d[4]]}`:`${md(m.d[0])} ${m.d[2]}층 ${eok(m.d[3])}${m.d[4]?' (직거래)':''}, 전용 평당 ${pyt(per1(m.d[3],m.d[1]))}`;
-};
-$('ch').addEventListener('click',near);$('ch').addEventListener('pointermove',e=>{if(e.pointerType=='mouse')near(e)});
+ cshow(m?qkey(m.d[0]):nearest(cq,mx)?.k,m);
+},n=>cshow(step(cq,csel||cq.at(-1)?.k,n)));
 addEventListener('hashchange',route);
 dongs();list();route();
 const ro=new ResizeObserver(()=>{trend();chart()});ro.observe($('gc'));ro.observe($('ch'));
