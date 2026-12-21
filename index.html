@@ -2,7 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>서울 아파트 시세</title>
-<meta name="claude:search" content="서초, 강남, 송파, 마포, 용산, 성동 여섯 구의 모든 아파트 매매 실거래가와 전세가율, 보유세를 찾아보는 시세 사이트. 단지 이름이나 동으로 검색하고 평형과 정렬을 골라 목록을 본 뒤, 단지를 누르면 평형별 10년 차트와 연도별 중간값, 거래 내역이 나온다. 흰 카드와 큰 글씨, 파란 포인트 색의 밝은 금융 앱 같은 화면. 부동산 시세판, 실거래가 조회.">
+<meta name="claude:search" content="서초, 강남, 송파, 마포, 용산, 성동, 동작, 영등포, 성북 아홉 구의 모든 아파트 매매 실거래가와 전세가율, 보유세를 찾아보는 시세 사이트. 단지 이름이나 동으로 검색하고 평형과 정렬을 골라 목록을 본 뒤, 단지를 누르면 평형별 10년 차트와 연도별 중간값, 거래 내역이 나온다. 흰 카드와 큰 글씨, 파란 포인트 색의 밝은 금융 앱 같은 화면. 부동산 시세판, 실거래가 조회.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
 /* 밝은 화면 하나로 고정 */
@@ -30,7 +30,7 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
 #lead{color:var(--soft);font-size:17px;margin-top:10px}
 </style>
 <section class="card">
- <h1>서울 6개 구 아파트,<br>얼마에 팔렸을까요?</h1>
+ <h1>서울 <span id="gn">9</span>개 구 아파트,<br>얼마에 팔렸을까요?</h1>
  <p id="lead">실거래 자료를 불러오고 있어요.</p>
  <input id="q" type="search" placeholder="단지 이름이나 동을 입력하세요" aria-label="단지 이름이나 동 검색" autocomplete="off">
 </section>
@@ -136,6 +136,8 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
 #tax details ul{margin:0;padding:0 0 14px 1.1em;font-size:14px;color:var(--soft)}#tax details li{margin-bottom:5px}#tax a{color:var(--deep)}
 #tcalc{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}#tcalc td,#tcalc th{padding:7px 0;border-top:1px solid #e2e6eb;text-align:right;font-weight:500}#tcalc td:first-child{text-align:left;color:var(--soft)}#tcalc tr:first-child th{border:0}
 @media(max-width:560px){#tax .segs,#tax .three{grid-template-columns:minmax(0,1fr)}}
+#tk button{white-space:nowrap;padding:0 4px}#tax .res p{white-space:nowrap}
+@media(max-width:560px){#tk button{font-size:14px;letter-spacing:-.04em}#tax .res{padding:16px 14px}#tax .res p{font-size:14px}}
 </style>
 <section class="card" id="tax">
  <h2>보유세는 얼마일까요?</h2>
@@ -145,6 +147,9 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
   <label class="f">2026년 공시가격<span><input id="p26" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
   <label class="f">2027년 공시가격 (예상)<span><input id="p27" type="number" inputmode="decimal" min="0" step="0.01">억</span></label>
  </div>
+ <p class="f" style="margin:14px 0 6px">2027년 공시가격은 어떻게 볼까요?</p>
+ <div class="seg" id="tk" role="group" aria-label="2027년 공시가격 가정"><button data-v="m">최근 시세 반영</button><button data-v="s">올해와 같음</button><button data-v="u">올해만큼 오름</button></div>
+ <p class="note" id="tkn" style="margin:-2px 0 12px;font-size:14px"></p>
  <div class="two segs" style="margin-top:12px">
   <div class="seg" id="tj" role="group" aria-label="명의"><button data-v="0">단독명의</button><button data-v="1">부부 공동</button></div>
   <div class="seg" id="tl" role="group" aria-label="거주 여부"><button data-v="1">살고 있어요</button><button data-v="0">안 살아요</button></div>
@@ -162,7 +167,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
   <li>두 채 이상 가진 경우, 일시적 2주택, 법인은 계산할 수 없어요. 공동명의는 부부가 절반씩 가진 것으로 보고, 각자 내는 방식과 1주택 특례 중 적은 쪽을 보여줘요.</li>
   <li>2027년 종부세는 2026년 12월 2일 국회를 통과한 개정 내용이에요. 실거주 기본공제 14억, 비거주 12억, 공정시장가액비율 70%, 오른 세율을 반영했어요. 시행령에서 세부 내용이 달라질 수 있어요.</li>
   <li>2027년 재산세의 1주택 특례는 아직 정해지지 않아서 올해와 같다고 보고 계산했어요. 특례가 끝나면 세금이 더 늘어요.</li>
-  <li>2027년 공시가격은 올해 공시가격에 그동안의 시세 변화를 반영한 예상이에요. 최근 6개월 시세가 그대로 이어진다고 봤어요. 실제 값은 내년 봄에 나와요.</li></ul></details>
+  <li>2027년 공시가격은 세 가지로 가정할 수 있어요. <b>최근 시세 반영</b>은 올해 초 실거래가와 최근 6개월 실거래가의 차이만큼 바뀐다고 봐요. 거래가 적은 단지는 값이 크게 흔들려요. <b>올해와 같음</b>은 그대로라고, <b>올해만큼 오름</b>은 작년에서 올해로 오른 비율만큼 한 번 더 오른다고 봐요. 언론 보도는 주로 뒤의 두 가지를 써요. 실제 값은 내년 봄에 나와요.</li></ul></details>
 </section>
 <section class="card"><h2>거래 내역<span id="cnt"></span></h2><div id="kd" class="seg" role="group" aria-label="거래 종류" style="margin:16px 0 4px"><button data-k="s">매매</button><button data-k="r">전세</button></div><ul class="rows" id="tb"></ul><button class="more" id="more"></button></section>
 </div>
@@ -205,7 +210,7 @@ const med=a=>{a=[...a].sort((x,y)=>x-y);const h=a.length>>1;return a.length%2?a[
 const day=d=>{const[y,m,x]=d.split('-');return Date.UTC(y,m-1,x||1)/864e5};
 const ym=d=>d.slice(0,4)+'년 '+ +d.slice(5,7)+'월';
 const norm=s=>s.toLowerCase().replace(/\s/g,'');
-const CO={'11650':'#7a52e8','11680':'#2468f2','11710':'#0b9c7a','11440':'#d9480f','11170':'#c2258c','11200':'#8a6d00'};
+const CO={'11650':'#7a52e8','11680':'#2468f2','11710':'#0b9c7a','11440':'#d9480f','11170':'#c2258c','11200':'#8a6d00','11590':'#0891b2','11560':'#5b6b7f','11290':'#e0457b'};
 const ALIAS={마래푸:'마포래미안푸르지오',아리팍:'아크로리버파크',래대팰:'래미안대치팰리스',래퍼:'래미안퍼스티지',반자:'반포자이',원베:'래미안원베일리'};
 const PERS=[['6개월',6],['1년',12],['3년',36],['10년',120]];
 const get=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()});
@@ -234,7 +239,7 @@ function touch(id,pick,move){const s=$(id),at=e=>{const b=s.getBoundingClientRec
 
 /* ── 구별 흐름 ── */
 let gu='',kind='q',gq=[],gsel='';
-$('gus').innerHTML=D.gu.map(g=>{const e=g.q.at(-1),o=g.q.find(x=>x[0]==e[0].slice(0,4)-1+e[0].slice(4)),r=o?pc(e[1],o[1]):0;return `<button data-g="${g.id}" style="--c:${CO[g.id]}"><span>${esc(g.name)}</span><b>${g.now[1]?eok(g.now[0].toFixed(1)):'거래 없음'}</b>${g.py[1]?`<small class="note">전용 평당 ${pyt(g.py[0])}</small>`:''}${g.jr[1]?`<small class="note">전세가율 ${Math.round(g.jr[0]*100)}%</small>`:''}<small class="${Math.round(r)?r<0?'down':'up':'note'}">${!o?'':Math.round(r)?'1년 새 '+(r<0?'−':'+')+Math.abs(Math.round(r))+'%':'1년 전과 비슷'}</small></button>`}).join('');
+$('gn').textContent=D.gu.length;$('gus').innerHTML=D.gu.map(g=>{const e=g.q.at(-1),o=g.q.find(x=>x[0]==e[0].slice(0,4)-1+e[0].slice(4)),r=o?pc(e[1],o[1]):0;return `<button data-g="${g.id}" style="--c:${CO[g.id]}"><span>${esc(g.name)}</span><b>${g.now[1]?eok(g.now[0].toFixed(1)):'거래 없음'}</b>${g.py[1]?`<small class="note">전용 평당 ${pyt(g.py[0])}</small>`:''}${g.jr[1]?`<small class="note">전세가율 ${Math.round(g.jr[0]*100)}%</small>`:''}<small class="${Math.round(r)?r<0?'down':'up':'note'}">${!o?'':Math.round(r)?'1년 새 '+(r<0?'−':'+')+Math.abs(Math.round(r))+'%':'1년 전과 비슷'}</small></button>`}).join('');
 function axis(W,H,L,R,T,B,lo,hi,months,unit='억'){ // 눈금과 좌표
  const st=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=5)||100,LO=Math.max(0,Math.floor((lo-(hi-lo)*.08)/st)*st),HI=hi+(hi-LO)*.06+.1;
  const t0=day(back(months)),t1=day(TO),X=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(HI-v)/(HI-LO)*(H-T-B);
@@ -304,7 +309,7 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){
 
 /* ── 보유세 ── */
 const RATIO=.69; // 공동주택 공시가격 현실화율
-let tp={},to={joint:false,live:true,age:0,hold:0,reside:0};
+let tp={},to={joint:false,live:true,age:0,hold:0,reside:0,p27:'m'};
 try{to={...to,...JSON.parse(localStorage.getItem('tax')||'{}')}}catch(e){}
 // 어떤 기간의 시세: 직거래를 뺀 중간값. 거래가 없으면 가장 가까운 거래를 구 가격 흐름으로 옮긴다
 function worth(a,b){
@@ -322,10 +327,12 @@ function taxInit(){
  if(has){$('pd').innerHTML='<option value="">동 선택</option>'+Object.keys(P.u).map(d=>`<option value="${esc(d)}">${d?esc(d)+(/\d$/.test(d)?'동':''):'동 구분 없음'}</option>`).join('');$('pd').value=Object.keys(P.u).length<2?Object.keys(P.u)[0]:'';hos()}
  tp=m?{25:m[1]/1e4,26:m[0]/1e4,src:`지금은 전용 ${m2}㎡ ${m[2].toLocaleString('ko')}세대의 공시가격 중간값이에요. <b>동과 호를 고르면 그 집의 공시가격으로 계산해요.</b>`}
   :{25:worth('2024-10-01','2025-04-01')*RATIO,26:worth('2025-10-01','2026-04-01')*RATIO,src:`지금은 올해 초 실거래가의 69%로 어림한 값이라 실제와 10~20% 다를 수 있어요. `+(has?'<b>동과 호를 고르면 그 집의 공시가격으로 계산해요.</b>':LINK+'에서 찾은 값으로 바꾸면 정확해져요.')};
- tp.up=up;tp.base=tp.src;tp.b25=tp[25];tp.b26=tp[26];fill();
+ tp.up=up;tp.base=tp.src;tp.b27=null;tp.b25=tp[25];tp.b26=tp[26];fill();
 }
+// 내년 공시가격 = 올해 × 이 비율. m: 최근 시세 반영, s: 올해와 같음, u: 올해만큼 오름
+const rise=()=>({m:tp.up,s:1,u:tp[25]>0?tp[26]/tp[25]:1})[to.p27]||1;
 function fill(){ // tp 의 공시가격을 입력칸에 채운다
- tp[25]||=tp[26]*(tp.b25||tp.b26)/tp.b26;tp[27]=tp[26]*tp.up;tp.e26=tp[26];tp.own=false;
+ tp[25]||=tp[26]*(tp.b25||tp.b26)/tp.b26;tp[27]=tp[26]*rise();tp.e26=tp[26];tp.own=false;
  $('p26').value=+tp[26].toFixed(3);$('p27').value=+tp[27].toFixed(2);$('pn').innerHTML=tp.src;tax();
 }
 function hos(){
@@ -341,6 +348,8 @@ function unit(){
 function tax(){
  const p26=+$('p26').value,p27=+$('p27').value;
  for(const[i,k]of[['tj','joint'],['tl','live']])for(const b of $(i).children)b.setAttribute('aria-pressed',!!+b.dataset.v==to[k]);
+ for(const b of $('tk').children)b.setAttribute('aria-pressed',!tp.own&&b.dataset.v==to.p27);
+ {const r=p27/p26-1,s=Math.abs(r)<.0005?'올해와 같다고':`올해보다 ${r>0?'+':'−'}${Math.abs(r*100).toFixed(1)}%로`;$('tkn').textContent=p26>0&&p27>0?(tp.own?`직접 넣은 값이에요. 올해보다 ${r>0?'+':'−'}${Math.abs(r*100).toFixed(1)}%예요.`:`${s} 봤어요.`+(to.p27=='m'&&tp.up<.995||to.p27=='m'&&tp.up>1.005?' 최근 실거래가가 올해 초와 달라서예요.':'')):''}
  $('ta').value=to.age;$('th').value=to.hold;$('tr').value=to.reside;
  if(!(p26>0&&p27>0)){$('tres').innerHTML='';$('tcalc').innerHTML='';$('tsum').textContent='공시가격을 입력해 주세요.';return}
  const p25=tp[25]*p26/tp.e26,R=Tax.run(p25,p26,p27,to); // 작년 공시가격도 같은 비율로 맞춘다
@@ -355,6 +364,8 @@ function tax(){
 $('pd').addEventListener('change',()=>{hos();unit()});$('ph').addEventListener('change',unit);
 $('p26').addEventListener('input',()=>{if(!$('pu').hidden){$('pd').value='';hos()}$('pn').innerHTML='직접 넣은 공시가격으로 계산했어요. 정확한 값은 '+LINK+'에서 확인할 수 있어요.';if(!tp.own&&+$('p26').value>0)$('p27').value=+(tp[27]*$('p26').value/tp.e26).toFixed(2);tax()}); // 올해 값을 고치면 내년 예상도 같은 비율로
 $('p27').addEventListener('input',()=>{tp.own=true;tax()});
+$('tk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!tp)return;to.p27=b.dataset.v;try{localStorage.setItem('tax',JSON.stringify(to))}catch(e){}
+ const p26=+$('p26').value;tp.own=false;tp[27]=tp[26]*rise();if(p26>0)$('p27').value=+(p26*rise()).toFixed(2);tax()});
 const keep=()=>{try{localStorage.setItem('tax',JSON.stringify(to))}catch(e){}tax()};
 for(const[i,k]of[['tj','joint'],['tl','live']])$(i).addEventListener('click',e=>{const b=e.target.closest('button');if(b){to[k]=!!+b.dataset.v;keep()}});
 for(const[i,k]of[['ta','age'],['th','hold'],['tr','reside']])$(i).addEventListener('change',e=>{to[k]=+e.target.value;if(to.reside>to.hold)k=='reside'?to.hold=to.reside:to.reside=to.hold;keep()});

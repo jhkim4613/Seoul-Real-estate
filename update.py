@@ -13,7 +13,8 @@ from statistics import median
 BASE = os.environ.get("API_BASE") or "https://apis.data.go.kr/1613000/"
 SALE, RENT = "RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"
 # 구를 늘리려면 여기에 추가. 새로 넣은 구만 다음 실행 때 10년 치를 받습니다
-GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구"}
+GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구",
+      "11590": "동작구", "11560": "영등포구", "11290": "성북구"}
 OUT = "data"
 YEARS = 10       # 보관할 기간
 RENT_MINUTES = float(os.environ.get("RENT_MINUTES") or 30)   # 한 번 실행할 때 전세 자료에 쓸 시간
