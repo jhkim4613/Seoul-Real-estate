@@ -68,6 +68,9 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
 .chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px calc(clamp(18px,4.4vw,40px)*-1) 0;padding:3px clamp(18px,4.4vw,40px)}
 .chips button{flex:none;min-height:44px;padding:0 17px;border-radius:22px;background:var(--fill);font-weight:600;color:var(--soft);white-space:nowrap}
 .chips [aria-pressed=true]{background:var(--ink);color:#fff}
+/* 평형은 옆으로 밀지 않고 줄을 바꿔 한눈에 다 보이게 */
+#sz{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding:3px 0}
+@media(max-width:560px){#sz button{min-height:40px;padding:0 12px;font-size:14px;letter-spacing:-.02em}}
 #sel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 select{appearance:none;width:100%;height:48px;border:0;border-radius:14px;padding:0 30px 0 14px;font-weight:600;text-overflow:ellipsis;background:#f6f7f9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%235f6b7a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") right 12px center no-repeat}
 @media(max-width:560px){#sel{grid-template-columns:repeat(2,minmax(0,1fr))}}
