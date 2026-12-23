@@ -51,12 +51,42 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
 #gmore{display:block;width:100%;min-height:44px;margin:6px 0 18px;border-radius:12px;background:var(--fill);font-weight:600;color:var(--soft)}
 @media(max-width:480px){#gus .row{font-size:14px;padding:0 8px;gap:4px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.85fr)}#gus .head button{padding-right:8px}#gus .head button:first-child{padding-left:8px}#gus .k{display:none}}
 #gc{height:280px;touch-action:pan-y;cursor:pointer}
+/* 지도 */
+#gv{margin:16px 0 4px}#gmv[hidden],#gtab[hidden]{display:none}
+#gm{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+#gm button{min-height:36px;padding:0 13px;border-radius:18px;background:var(--fill);font-size:14px;font-weight:600;color:var(--soft)}
+#gm [aria-pressed=true]{background:var(--ink);color:#fff}
+#mapw{position:relative;max-width:640px;margin:0 auto}
+#gmap{display:block;width:100%;height:auto}
+#gmap path{stroke:#fff;stroke-width:1.6;stroke-linejoin:round;cursor:pointer;transition:opacity .15s}
+#gmap path:hover{opacity:.85}#gmap path.on{stroke:var(--ink);stroke-width:3.2}
+#gmap:focus-visible{outline:2px solid var(--blue);outline-offset:4px;border-radius:8px}
+#mapw .lb{position:absolute;transform:translate(-50%,-50%);text-align:center;pointer-events:none;line-height:1.15;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:-.03em}
+#mapw .lb small{display:block;font-size:11px;font-weight:600;opacity:.9}
+#mapw .lb.d{color:#fff}#mapw .lb.l{color:var(--ink)}
+#mleg{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:var(--soft);margin:8px 0 4px}
+#mleg i{display:block;width:140px;height:8px;border-radius:4px}
+#ginfo{margin:10px 0 18px;padding:16px 18px;border-radius:16px;background:#f6f7f9}
+#ginfo h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#ginfo h3 small{font-size:13px;font-weight:500;color:var(--soft)}
+#ginfo dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+#ginfo dt{font-size:13px;color:var(--soft)}#ginfo dd{margin:2px 0 0;font-size:17px;font-weight:700;white-space:nowrap}
+#ginfo .go{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;margin-top:12px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}
+#ginfo .up{color:var(--red)}#ginfo .down{color:var(--blue)}
+@media(max-width:480px){#mapw .lb{font-size:10.5px}#mapw .lb small{font-size:9.5px}#ginfo dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .link{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:16px;min-height:52px;padding:10px 18px;border-radius:14px;background:var(--pale);color:var(--deep);font-weight:600;text-decoration:none}
 </style>
 <section class="card" id="trend">
  <h2 id="gt">구별로 이만큼 움직였어요</h2>
- <p class="note" style="margin-top:6px">금액은 전용 84㎡, 전용면적 평당가는 모든 평형의 최근 3개월 중간값이에요. 전세가율과 등락, 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 제목을 누르면 순서가 바뀌고, 구를 누르면 차트와 단지 목록이 그 구로 바뀌어요.</p>
- <div id="gus" role="table" aria-label="구별 시세"></div><button id="gmore"></button>
+ <p class="note" style="margin-top:6px">금액은 전용 84㎡, 전용면적 평당가는 모든 평형의 최근 3개월 중간값이에요. 전세가율과 등락, 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 구를 누르면 그 구의 시세가 나오고, 차트와 단지 목록도 그 구로 바뀌어요.</p>
+ <div id="gv" class="seg" role="group" aria-label="보기 방식"><button data-v="map">지도로 보기</button><button data-v="tab">구 이름으로 보기</button></div>
+ <div id="gmv">
+  <div id="gm" role="group" aria-label="지도 색깔 기준"><button data-m="p">84㎡ 가격</button><button data-m="r">1년 등락</button><button data-m="jr">전세가율</button><button data-m="py">평당가</button></div>
+  <div id="mapw"><svg id="gmap" role="img" tabindex="0" aria-label="서울 구별 지도. 구를 누르면 시세가 나와요"></svg></div>
+  <div id="mleg"></div>
+ </div>
+ <div id="gtab" hidden><div id="gus" role="table" aria-label="구별 시세"></div><button id="gmore"></button></div>
+ <div id="ginfo" aria-live="polite"></div>
  <div id="gk" class="seg" role="group" aria-label="차트 종류"><button data-k="q">매매가 흐름</button><button data-k="jq">전세가율</button></div>
  <div id="gr" class="read" role="status"></div>
  <p class="note" id="gnote" style="margin:-4px 0 6px;font-size:14px"></p>
@@ -82,7 +112,7 @@ select{appearance:none;width:100%;height:48px;border:0;border-radius:14px;paddin
 .rows b{display:block;font-size:17px;font-weight:600}.rows span{font-size:14px;color:var(--soft);display:block}
 .rows i{font-style:normal;display:inline-block}.rows .r{text-align:right;flex:none}.rows .r b{font-weight:700}.rows .r .down{color:var(--blue)}.rows .r .up{color:var(--red)}
 </style>
-<section class="card">
+<section class="card" id="find">
  <h2>단지 찾아보기</h2>
   <div id="sel">
   <select id="fg" aria-label="구"></select>
@@ -202,6 +232,7 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
   <li>보유세는 지방세법과 종합부동산세법에 따라 이 사이트에서 직접 계산한 값이에요.</li>
   <li>공시가격은 건축물대장에 실린 호별 공동주택 공시가격(1월 1일 기준)이에요. 아직 받지 못한 단지는 실거래가로 어림한 값을 보여줘요.</li>
   <li>공급면적은 <a href="https://www.data.go.kr/data/15134735/openapi.do">건축HUB 건축물대장정보</a>에서 단지별로 모으고 있어요.</li>
+  <li>지도의 구 경계는 통계청 행정구역 경계(<a href="https://github.com/southkorea/seoul-maps">southkorea/seoul-maps</a>)를 썼어요.</li>
   <li>최근 10년 안에 매매 신고가 있었던 단지만 나와요. 분양권과 입주권 거래는 들어 있지 않아요.</li>
   <li>취소 신고된 계약은 빼고, 직거래는 자료에 적힌 경우 따로 표시해요.</li></ul></section>
 </footer>
@@ -264,6 +295,49 @@ function table(){
  $('gmore').hidden=L.length<=few+2;$('gmore').textContent=gall?'접기':`${L.length}개 구 모두 보기`;
 }
 table();
+// ── 지도: 구를 색으로 칠하고 이름과 값을 얹는다. 경계는 통계청 2013 행정구역(southkorea/seoul-maps)
+let gmk='p',M=null;
+try{const v=JSON.parse(localStorage.getItem('gview')||'{}');if(v.view=='tab')gview('tab',1);if(v.m)gmk=v.m}catch(e){}
+function gview(v,quiet){$('gmv').hidden=v!='map';$('gtab').hidden=v=='map';for(const b of $('gv').children)b.setAttribute('aria-pressed',b.dataset.v==v);if(!quiet)keepView()}
+function keepView(){try{localStorage.setItem('gview',JSON.stringify({view:$('gmv').hidden?'tab':'map',m:gmk}))}catch(e){}}
+gview($('gtab').hidden?'map':'tab',1);
+const fmt={p:v=>eok(v.toFixed(1)),r:v=>(v=Math.round(v),(v>0?'+':v<0?'−':'')+Math.abs(v)+'%'),jr:v=>Math.round(v*100)+'%',py:v=>pyt(v)};
+const mix=(a,b,t)=>'#'+[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-t)+parseInt(b.substr(i+1,2),16)*t).toString(16).padStart(2,'0')).join('');
+function shade(v,lo,hi){ // [색, 진한가]
+ if(v==null)return['#e6e8ec',0];
+ if(gmk=='r'){const m=Math.max(Math.abs(lo),Math.abs(hi),1),t=Math.min(1,Math.abs(v)/m);return[v>=0?mix('#fdecee','#d6263b',t):mix('#e8f0fe','#1b5ad6',t),t>.55]}
+ const t=hi>lo?(v-lo)/(hi-lo):.5;return[mix('#e3ecfd','#173fa8',t),t>.5]}
+function map(){
+ if(!M)return;
+ const vs=[...GV.values()].map(v=>v[gmk]).filter(v=>v!=null),lo=Math.min(...vs),hi=Math.max(...vs);
+ let svg='',lb='';
+ for(const[id,g]of Object.entries(M.gu)){const v=GV.get(id);if(!v)continue;const[c,dark]=shade(v[gmk],lo,hi);
+  svg+=`<path d="${g.d}" fill="${c}" data-g="${id}" class="${id==gu?'on':''}"><title>${esc(g.n)} ${v[gmk]==null?'자료 없음':fmt[gmk](v[gmk])}</title></path>`;
+  lb+=`<div class="lb ${dark?'d':'l'}" style="left:${g.x/M.w*100}%;top:${g.y/M.h*100}%">${esc(g.n.replace(/구$/,''))}<small>${v[gmk]==null?'−':fmt[gmk](v[gmk])}</small></div>`}
+ if(gu&&M.gu[gu])svg+=`<path d="${M.gu[gu].d}" fill="none" stroke="#191f28" stroke-width="3.2" pointer-events="none"/>`; // 고른 구 테두리를 맨 위에
+ $('gmap').setAttribute('viewBox',`0 0 ${M.w} ${M.h}`);$('gmap').innerHTML=svg;
+ $('mapw').querySelectorAll('.lb').forEach(e=>e.remove());$('mapw').insertAdjacentHTML('beforeend',lb);
+ for(const b of $('gm').children)b.setAttribute('aria-pressed',b.dataset.m==gmk);
+ const L=gmk=='r'?[shade(-Math.max(-lo,hi),lo,hi)[0],'#f4f5f7',shade(Math.max(-lo,hi),lo,hi)[0]]:[shade(lo,lo,hi)[0],shade(hi,lo,hi)[0]];
+ $('mleg').innerHTML=`<span>${fmt[gmk](gmk=='r'?-Math.max(-lo,hi):lo)}</span><i style="background:linear-gradient(90deg,${L.join(',')})"></i><span>${fmt[gmk](gmk=='r'?Math.max(-lo,hi):hi)}</span>`;
+ info();
+}
+function info(){
+ const v=gu&&GV.get(gu);
+ if(!v){$('ginfo').innerHTML=`<p class="note" style="margin:0">${$('gmv').hidden?'표에서':'지도에서'} 구를 누르면 그 구의 시세가 여기 나와요.</p>`;return}
+ const n=A.filter(a=>a.gu==gu).length,rank=k=>[...GV.values()].filter(x=>x[k]!=null&&x[k]>v[k]).length+1,r=v.r==null?null:Math.round(v.r);
+ $('ginfo').innerHTML=`<h3>${esc(v.n)}<small>84㎡ 가격 25개 구 중 ${rank('p')}위</small></h3><dl>
+  <div><dt>84㎡ 가격</dt><dd>${v.p?eok(v.p.toFixed(1)):'−'}</dd></div><div><dt>전용 평당가</dt><dd>${v.py?pyt(v.py):'−'}</dd></div>
+  <div><dt>전세가율</dt><dd>${v.jr?Math.round(v.jr*100)+'%':'−'}</dd></div><div><dt>1년 등락</dt><dd class="${r>0?'up':r<0?'down':''}">${r==null?'−':fmt.r(r)}</dd></div></dl>
+  <button class="go" data-go="1">${esc(v.n)} 단지 ${n.toLocaleString('ko')}곳 보기</button>`;
+}
+$('gv').addEventListener('click',e=>{const b=e.target.closest('button');if(b){gview(b.dataset.v);info()}});
+$('gm').addEventListener('click',e=>{const b=e.target.closest('button');if(b){gmk=b.dataset.m;keepView();map()}});
+$('gmap').addEventListener('click',e=>{const p=e.target.closest('path[data-g]');if(p)setGu(p.dataset.g==gu?'':p.dataset.g)});
+$('gmap').addEventListener('keydown',e=>{if(!/Arrow/.test(e.key))return;e.preventDefault();const ids=Object.keys(M.gu).sort((a,b)=>M.gu[a].n.localeCompare(M.gu[b].n,'ko')),i=ids.indexOf(gu);setGu(ids[(i+(/Right|Down/.test(e.key)?1:-1)+ids.length)%ids.length])});
+$('ginfo').addEventListener('click',e=>{if(e.target.closest('[data-go]'))$('find').scrollIntoView({behavior:'smooth'})});
+get('data/seoul-map.json').then(m=>{M=m;map()}).catch(()=>{gview('tab',1);$('gv').hidden=true;info()});
+info();
 function axis(W,H,L,R,T,B,lo,hi,months,unit='억'){ // 눈금과 좌표
  const st=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=5)||100,LO=Math.max(0,Math.floor((lo-(hi-lo)*.08)/st)*st),HI=hi+(hi-LO)*.06+.1;
  const t0=day(back(months)),t1=day(TO),X=t=>L+(t-t0)/(t1-t0)*(W-L-R),y=v=>T+(HI-v)/(HI-LO)*(H-T-B);
@@ -288,7 +362,7 @@ function trend(){
  D.gu.forEach((g,i)=>{if(!focus.has(g.id)||!many)o+=line(g,i)});if(many)D.gu.forEach((g,i)=>{if(focus.has(g.id))o+=line(g,i)});
  for(const e of ends)o+=`<g opacity="${D.gu.length>9||!gu||e.g.id==gu?1:.3}"><circle cx="${px(e.r)}" cy="${e.Y}" r="5" fill="${col(e.g)}" stroke="#fff" stroke-width="2"/><text x="${px(e.r)+11}" y="${e.L+5}" style="fill:${col(e.g)};font-weight:700;font-size:14px">${esc(e.g.name)}</text></g>`;
  s.innerHTML=o+'<g id="gx"></g>';gshow(gsel);
- $('gnote').textContent=D.gu.length<=9?'':gu?'회색 선은 나머지 구예요.':`색칠한 선은 ${kind=='jq'?'지금 전세가율이 가장 높은':'10년 새 가장 많이 오른'} 세 구예요. 표에서 구를 누르면 그 구가 칠해져요.`;
+ $('gnote').textContent=D.gu.length<=9?'':gu?'회색 선은 나머지 구예요.':`색칠한 선은 ${kind=='jq'?'지금 전세가율이 가장 높은':'10년 새 가장 많이 오른'} 세 구예요. 지도나 표에서 구를 누르면 그 구가 칠해져요.`;
 }
 function gshow(k){
  const p=gq.find(p=>p.k==k)||gq.at(-1);if(!p)return;gsel=k&&p.k==k?k:'';
@@ -327,7 +401,7 @@ function list(){
  $('lm').hidden=L.length<=lim;$('lm').textContent=`더 보기 (${Math.min(lim,L.length)}/${L.length.toLocaleString('ko')})`;
 }
 const again=()=>{lim=30;list()};
-const setGu=g=>{gu=g;dongs();again();table();trend()};
+const setGu=g=>{gu=g;dongs();again();table();map();trend()};
 $('fg').addEventListener('change',()=>setGu($('fg').value));
 $('gk').addEventListener('click',e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;trend()}});
 $('gus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
