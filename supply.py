@@ -113,7 +113,7 @@ def main():
     today = dt.date.fromisoformat(idx["updated"])
     old = (today - dt.timedelta(days=AGAIN)).isoformat()
     areas = {}
-    for p in glob.glob("data/*-*.json"):
+    for p in glob.glob("data/[0-9]*-[0-9]*.json"):
         for i, ds in json.load(open(p, encoding="utf-8")).items():
             areas[i] = {d[1] for d in ds}
     todo = [a for a in idx["apts"] if a[0] in lots and (a[0] not in done or not done[a[0]]["r"] and done[a[0]]["d"] < old)]

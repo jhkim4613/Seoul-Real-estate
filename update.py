@@ -162,7 +162,7 @@ def main():
         dongs = dict(old["dongs"])
         info = {i: [a[1], a[2], a[3]] for i, a in keep.items()}
         start = "9999" if rebuild else f"{recent[0][:4]}-{recent[0][4:]}-01"
-        for p in glob.glob(f"{OUT}/*-*.json"):
+        for p in glob.glob(f"{OUT}/[0-9]*-[0-9]*.json"):   # 동별 거래 파일만 (지도 파일은 건드리지 않음)
             for i, ds in json.load(open(p, encoding="utf-8")).items():
                 if i in keep:
                     deals[i] = [d for d in ds if d[0] < start]
@@ -319,7 +319,7 @@ def main():
         per = [d[3] / d[1] * 3.305785 for _, ds in mine for d in ds if d[0] >= since3 and not d[4]]
         gus.append({"id": g, "name": GU[g], "now": [round(median(v), 4) if v else 0, len(v)], "py": [round(median(per), 4) if per else 0, len(per)], "q": price_index(mine), **ratio(mine)})
 
-    for p in glob.glob(f"{OUT}/*-*.json"):
+    for p in glob.glob(f"{OUT}/[0-9]*-[0-9]*.json"):   # 동별 거래 파일만 (지도 파일은 건드리지 않음)
         os.remove(p)
     for dc, a in by_dong.items():   # 거래 한 건이 한 줄
         dump(f"{OUT}/{dc}.json", "{" + ",\n".join(f"{J(i)}:[\n" + ",\n".join(J(d) for d in ds) + "\n]" for i, ds in a.items()) + "}\n")
