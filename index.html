@@ -75,7 +75,7 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
 #ginfo dt{font-size:13px;color:var(--soft)}#ginfo dd{margin:2px 0 0;font-size:17px;font-weight:700;white-space:nowrap}
 #ginfo .go{display:flex;justify-content:center;align-items:center;width:100%;min-height:46px;margin-top:12px;border-radius:12px;background:var(--blue);color:#fff;font-weight:700}
 #ginfo .up{color:var(--red)}#ginfo .down{color:var(--blue)}
-@media(max-width:480px){#mapw .lb{font-size:10.5px}#mapw .lb small{font-size:9.5px}#ginfo dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){#gm{gap:5px}#gm button{padding:0 9px;font-size:13px;letter-spacing:-.04em}#mapw .lb{font-size:10.5px}#mapw .lb small{font-size:9.5px}#ginfo dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .link{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:16px;min-height:52px;padding:10px 18px;border-radius:14px;background:var(--pale);color:var(--deep);font-weight:600;text-decoration:none}
 </style>
 <section class="card" id="trend">
@@ -83,9 +83,10 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
  <p class="note" style="margin-top:6px">금액은 전용 84㎡, 전용면적 평당가는 모든 평형의 최근 3개월 중간값이에요. 전세가율과 등락, 차트는 같은 단지, 같은 평형끼리 비교해서 구했어요. 구를 누르면 그 구의 시세가 나오고, 차트와 단지 목록도 그 구로 바뀌어요.</p>
  <div id="gv" class="seg" role="group" aria-label="보기 방식"><button data-v="map">지도로 보기</button><button data-v="tab">구 이름으로 보기</button></div>
  <div id="gmv">
-  <div id="gm" role="group" aria-label="지도 색깔 기준"><button data-m="p">84㎡ 가격</button><button data-m="r">1년 등락</button><button data-m="jr">전세가율</button><button data-m="py">평당가</button></div>
+  <div id="gm" role="group" aria-label="지도 색깔 기준"><button data-m="p">84㎡ 값</button><button data-m="r">1년 등락</button><button data-m="jr">전세가율</button><button data-m="py">평당가</button><button data-m="v">거래량</button></div>
   <div id="mapw"><svg id="gmap" role="img" tabindex="0" aria-label="서울 구별 지도. 구를 누르면 시세가 나와요"></svg></div>
   <div id="mleg"></div>
+  <p class="note" id="mnote" style="font-size:13px;text-align:center;margin:2px 0 0"></p>
  </div>
  <div id="gtab" hidden><div id="gus" role="table" aria-label="구별 시세"></div><button id="gmore"></button></div>
  <div id="ginfo" aria-live="polite"></div>
@@ -305,11 +306,12 @@ function table(){
 table();
 // ── 지도: 구를 색으로 칠하고 이름과 값을 얹는다. 경계는 통계청 2013 행정구역(southkorea/seoul-maps)
 let gmk='p',M=null;
+for(const a of A){const v=GV.get(a.gu);if(v)v.v=(v.v||0)+a.v3} // 구별 최근 거래량: 단지별 건수(직거래 제외)를 더한다
 try{const v=JSON.parse(localStorage.getItem('gview')||'{}');if(v.view=='tab')gview('tab',1);if(v.m)gmk=v.m}catch(e){}
 function gview(v,quiet){$('gmv').hidden=v!='map';$('gtab').hidden=v=='map';for(const b of $('gv').children)b.setAttribute('aria-pressed',b.dataset.v==v);if(!quiet)keepView()}
 function keepView(){try{localStorage.setItem('gview',JSON.stringify({view:$('gmv').hidden?'tab':'map',m:gmk}))}catch(e){}}
 gview($('gtab').hidden?'map':'tab',1);
-const fmt={p:v=>eok(v.toFixed(1)),r:v=>(v=Math.round(v),(v>0?'+':v<0?'−':'')+Math.abs(v)+'%'),jr:v=>Math.round(v*100)+'%',py:v=>pyt(v)};
+const fmt={v:v=>v.toLocaleString('ko')+'건',p:v=>eok(v.toFixed(1)),r:v=>(v=Math.round(v),(v>0?'+':v<0?'−':'')+Math.abs(v)+'%'),jr:v=>Math.round(v*100)+'%',py:v=>pyt(v)};
 const mix=(a,b,t)=>'#'+[0,2,4].map(i=>Math.round(parseInt(a.substr(i+1,2),16)*(1-t)+parseInt(b.substr(i+1,2),16)*t).toString(16).padStart(2,'0')).join('');
 function shade(v,lo,hi){ // [색, 진한가]
  if(v==null)return['#e6e8ec',0];
@@ -328,6 +330,7 @@ function map(){
  for(const b of $('gm').children)b.setAttribute('aria-pressed',b.dataset.m==gmk);
  const L=gmk=='r'?[shade(-Math.max(-lo,hi),lo,hi)[0],'#f4f5f7',shade(Math.max(-lo,hi),lo,hi)[0]]:[shade(lo,lo,hi)[0],shade(hi,lo,hi)[0]];
  $('mleg').innerHTML=`<span>${fmt[gmk](gmk=='r'?-Math.max(-lo,hi):lo)}</span><i style="background:linear-gradient(90deg,${L.join(',')})"></i><span>${fmt[gmk](gmk=='r'?Math.max(-lo,hi):hi)}</span>`;
+ $('mnote').textContent=gmk=='v'?`${ym(back(3))}부터 신고된 매매 건수예요. 새 단지가 한꺼번에 넘기는 물량이 섞이지 않게 직거래는 뺐고, 최근 한 달은 신고가 더 들어올 수 있어요. 구마다 아파트 수가 달라서 많고 적음은 규모 차이도 함께 반영돼요.`:'';
  info();
 }
 function info(){
@@ -336,7 +339,7 @@ function info(){
  const n=A.filter(a=>a.gu==gu).length,rank=k=>[...GV.values()].filter(x=>x[k]!=null&&x[k]>v[k]).length+1,r=v.r==null?null:Math.round(v.r);
  $('ginfo').innerHTML=`<h3>${esc(v.n)}<small>84㎡ 가격 25개 구 중 ${rank('p')}위</small></h3><dl>
   <div><dt>84㎡ 가격</dt><dd>${v.p?eok(v.p.toFixed(1)):'−'}</dd></div><div><dt>전용 평당가</dt><dd>${v.py?pyt(v.py):'−'}</dd></div>
-  <div><dt>전세가율</dt><dd>${v.jr?Math.round(v.jr*100)+'%':'−'}</dd></div><div><dt>1년 등락</dt><dd class="${r>0?'up':r<0?'down':''}">${r==null?'−':fmt.r(r)}</dd></div></dl>
+  <div><dt>전세가율</dt><dd>${v.jr?Math.round(v.jr*100)+'%':'−'}</dd></div><div><dt>1년 등락</dt><dd class="${r>0?'up':r<0?'down':''}">${r==null?'−':fmt.r(r)}</dd></div><div><dt>${+back(3).slice(5,7)}월부터 거래</dt><dd>${fmt.v(v.v||0)}<span class="note" style="font-size:13px;font-weight:500"> · ${rank('v')}위</span></dd></div></dl>
   <button class="go" data-go="1">${esc(v.n)} 단지 ${n.toLocaleString('ko')}곳 보기</button>`;
 }
 $('gv').addEventListener('click',e=>{const b=e.target.closest('button');if(b){gview(b.dataset.v);info()}});
