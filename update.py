@@ -288,7 +288,8 @@ def main():
         for s, v in sorted(sizes.items()):
             last, top = v[-1], max(v, key=lambda d: d[3])
             rows.append([s, len(v), last[0], last[2], last[3], last[4], top[3], top[0][:7], last[1], *jeonse(i, s, v), supply.get(i, {}).get("r", {}).get(str(s), 0)])
-        apts.append([i, *info[i], rows])
+        # 단지 전체 거래량: [최근 3개월, 최근 12개월]. 취소와 직거래는 뺀다(새 단지가 한꺼번에 넘기는 물량이 주로 직거래라서)
+        apts.append([i, *info[i], rows, [sum(d[0] >= back(3) and not d[4] for d in ds), sum(d[0] >= back(12) and not d[4] for d in ds)]])
 
     # 구별 요약: 전용 84㎡ 최근 3개월 중간값, 같은 집끼리 비교한 분기별 흐름
     k = today.year * 12 + today.month - 1 - 3

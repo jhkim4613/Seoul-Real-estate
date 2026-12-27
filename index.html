@@ -51,6 +51,8 @@ svg{display:block;width:100%}svg:focus:not(:focus-visible){outline:0}svg text{fo
 #gmore{display:block;width:100%;min-height:44px;margin:6px 0 18px;border-radius:12px;background:var(--fill);font-weight:600;color:var(--soft)}
 @media(max-width:480px){#gus .row{font-size:14px;padding:0 8px;gap:4px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.85fr)}#gus .head button{padding-right:8px}#gus .head button:first-child{padding-left:8px}#gus .k{display:none}}
 #gc{height:280px;touch-action:pan-y;cursor:pointer}
+#vol{display:block;width:100%;height:170px;touch-action:pan-y;cursor:pointer}#vol rect.b{fill:var(--blue)}#vol rect.b.lag{fill:#a9c5fb}#vol rect.b.on{fill:var(--deep)}#vol text{font-size:12px;fill:var(--soft)}
+#vread b{font-size:20px}
 /* 지도 */
 #gv{margin:16px 0 4px}#gmv[hidden],#gtab[hidden]{display:none}
 #gm{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
@@ -118,7 +120,7 @@ select{appearance:none;width:100%;height:48px;border:0;border-radius:14px;paddin
   <select id="fg" aria-label="구"></select>
   <select id="fd" aria-label="동"></select>
   <select id="fs" aria-label="평형"><option value="0,999">모든 평형</option><option value="0,60">전용 60㎡ 미만</option><option value="60,85">전용 60~85㎡</option><option value="85,135">전용 85~135㎡</option><option value="135,999">전용 135㎡ 이상</option></select>
-  <select id="fo" aria-label="정렬"><option value="n">거래 많은 순</option><option value="d">최근 거래순</option><option value="p">가격 높은 순</option><option value="q">가격 낮은 순</option><option value="y">전용면적 평당가 높은 순</option><option value="s">공급면적 평당가 높은 순</option><option value="j">전세가율 높은 순</option><option value="k">전세가율 낮은 순</option><option value="f">최고가보다 많이 내린 순</option></select>
+  <select id="fo" aria-label="정렬"><option value="n">10년 거래 많은 순</option><option value="v">최근 거래 많은 순</option><option value="d">최근 거래순</option><option value="p">가격 높은 순</option><option value="q">가격 낮은 순</option><option value="y">전용면적 평당가 높은 순</option><option value="s">공급면적 평당가 높은 순</option><option value="j">전세가율 높은 순</option><option value="k">전세가율 낮은 순</option><option value="f">최고가보다 많이 내린 순</option></select>
  </div>
  <p class="note" id="n" aria-live="polite"></p>
  <ul class="rows" id="list"></ul>
@@ -162,6 +164,12 @@ svg .v{fill:var(--ink);font-weight:700;font-size:14px;paint-order:stroke;stroke:
  <div id="per" class="seg" role="group" aria-label="기간"></div>
  <div id="read" class="read" role="status"></div>
  <svg id="ch" tabindex="0" role="img" aria-label="매매가, 전세가, 전세가율 차트. 좌우 화살표로 시점을 옮길 수 있어요"></svg>
+</section>
+<section class="card" id="volc"><h2>거래량은 이렇게 움직였어요</h2>
+ <p class="note" id="vn" style="margin-top:6px"></p>
+ <div id="vk" class="seg" role="group" aria-label="거래량 범위" style="margin-top:12px"><button data-k="s">이 평형</button><button data-k="a">단지 전체</button></div>
+ <div id="vread" class="read" role="status"></div>
+ <svg id="vol" tabindex="0" role="img" aria-label="기간별 매매 거래량 막대그래프. 좌우 화살표로 옮길 수 있어요"></svg>
 </section>
 <section class="card"><h2>해마다 이렇게 바뀌었어요</h2><p class="note" id="yn" style="margin-top:6px"></p><ul id="yr"></ul></section>
 <style>
@@ -265,7 +273,7 @@ const md=d=>(d.slice(0,4)==TO.slice(0,4)?'':d.slice(0,4)+'년 ')+ +d.slice(5,7)+
 const pc=(v,p)=>{const r=(v/p-1)*100;return Math.abs(r)<.05?0:r};
 const vsTop=(v,p)=>{const r=pc(v,p);return r?`<span class="down">최고가 대비 −${Math.abs(r).toFixed(1)}%</span>`:'<span class="up">최고가</span>'};
 // 목록 한 줄: [id, 이름, 동 코드, 준공, 평형 요약[]]
-const A=D.apts.map(a=>({id:a[0],name:a[1],dc:a[2],dong:D.dongs[a[2]],gu:a[2].slice(0,5),built:a[3],
+const A=D.apts.map(a=>({id:a[0],name:a[1],dc:a[2],dong:D.dongs[a[2]],gu:a[2].slice(0,5),built:a[3],v3:a[5]?.[0]||0,v12:a[5]?.[1]||0,
  s:a[4].map(r=>({m2:r[0],n:r[1],d:r[2],fl:r[3],p:r[4],dir:r[5],top:r[6],tm:r[7],py:per1(r[4],r[8]),j:r[9],jn:r[10],sm:r[11],sn:r[12],win:r[13],sr:r[14],jr:r[11]?r[9]/r[11]:0,sy:r[14]?per1(r[4],r[8]*r[14]):0}))})).map(a=>({...a,key:norm(a.name+a.dong+D.gu.find(g=>g.id==a.gu).name)}));
 const total=A.reduce((n,a)=>n+a.s.reduce((k,r)=>k+r.n,0),0);
 $('lead').textContent=`${A.length.toLocaleString('ko')}개 단지의 10년 치 실거래 ${total.toLocaleString('ko')}건을 볼 수 있어요.`;
@@ -392,12 +400,12 @@ function list(){
   if(o=='f'&&(r.n<5||r.d<Y||r.dir)||o=='y'&&(r.d<Y||r.dir)||o=='s'&&(r.d<Y||r.dir||!r.sr)||(o=='j'||o=='k')&&(r.jn<3||r.sn<3))continue;
   L.push({a,r,n:c.reduce((k,x)=>k+x.n,0)});
  }
- const by={n:(x,y)=>y.n-x.n,d:(x,y)=>y.r.d.localeCompare(x.r.d)||y.n-x.n,p:(x,y)=>y.r.p-x.r.p,q:(x,y)=>x.r.p-y.r.p,y:(x,y)=>y.r.py-x.r.py,s:(x,y)=>y.r.sy-x.r.sy,j:(x,y)=>y.r.jr-x.r.jr,k:(x,y)=>x.r.jr-y.r.jr,f:(x,y)=>x.r.p/x.r.top-y.r.p/y.r.top}[o];
+ const by={v:(x,y)=>y.a.v3-x.a.v3||y.a.v12-x.a.v12,n:(x,y)=>y.n-x.n,d:(x,y)=>y.r.d.localeCompare(x.r.d)||y.n-x.n,p:(x,y)=>y.r.p-x.r.p,q:(x,y)=>x.r.p-y.r.p,y:(x,y)=>y.r.py-x.r.py,s:(x,y)=>y.r.sy-x.r.sy,j:(x,y)=>y.r.jr-x.r.jr,k:(x,y)=>x.r.jr-y.r.jr,f:(x,y)=>x.r.p/x.r.top-y.r.p/y.r.top}[o];
  L.sort(by);
  $('trend').hidden=!!raw;
  $('fg').value=gu;
- $('n').textContent=L.length?`${L.length.toLocaleString('ko')}개 단지예요. 단지마다 거래가 가장 많은 평형의 최근 실거래가를 보여줘요.`+(o=='f'?' 1년 안에 거래가 있고 10년 동안 5건 이상 팔린 평형만 골랐고, 직거래는 뺐어요.':o=='y'?' 1년 안에 거래된 평형만 골랐고, 직거래는 뺐어요.':o=='s'?' 1년 안에 거래됐고 공급면적을 확인한 평형만 골랐어요.':o=='j'||o=='k'?' 최근 매매와 신규 전세가 각각 3건 이상인 평형만 골랐어요.':''):'찾는 단지가 없어요. 이름을 짧게 줄이거나 구와 동을 전체로 바꿔 보세요.';
- $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡${r.sr?' ('+pyeong(r.m2,r.sr)+')':''}</span><span>${r.sr?'공급 평당 '+pyt(r.sy):'전용 평당 '+pyt(r.py)}${r.jr?', <i>전세가율 '+Math.round(r.jr*100)+'%</i>':''}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
+ $('n').textContent=L.length?`${L.length.toLocaleString('ko')}개 단지예요. 단지마다 거래가 가장 많은 평형의 최근 실거래가를 보여줘요.`+(o=='f'?' 1년 안에 거래가 있고 10년 동안 5건 이상 팔린 평형만 골랐고, 직거래는 뺐어요.':o=='y'?' 1년 안에 거래된 평형만 골랐고, 직거래는 뺐어요.':o=='s'?' 1년 안에 거래됐고 공급면적을 확인한 평형만 골랐어요.':o=='j'||o=='k'?' 최근 매매와 신규 전세가 각각 3건 이상인 평형만 골랐어요.':o=='v'?` 거래 수는 ${ym(back(3))}부터 단지 전체에서 신고된 매매 건수예요. 새 단지가 한꺼번에 넘기는 물량이 섞이지 않게 직거래는 뺐어요. 최근 한 달은 신고가 더 들어올 수 있어요.`:''):'찾는 단지가 없어요. 이름을 짧게 줄이거나 구와 동을 전체로 바꿔 보세요.';
+ $('list').innerHTML=L.slice(0,lim).map(({a,r})=>`<li><button data-id="${esc(a.id)}" data-m="${r.m2}"><div><b>${esc(a.name)}</b><span>${esc(D.gu.find(g=>g.id==a.gu).name)} ${esc(a.dong)}, ${a.built?a.built+'년, ':''}${r.m2}㎡${r.sr?' ('+pyeong(r.m2,r.sr)+')':''}</span><span>${r.sr?'공급 평당 '+pyt(r.sy):'전용 평당 '+pyt(r.py)}${r.jr?', <i>전세가율 '+Math.round(r.jr*100)+'%</i>':''}${o=='v'?`, <i>최근 거래 ${a.v3}건</i>`:''}</span></div><div class="r"><b>${eok(r.p)}</b><span>${md(r.d)}${r.dir?' 직거래':''}</span>${r.n>1?vsTop(r.p,r.top):'<span>10년 새 거래 1건</span>'}</div></button></li>`).join('');
  $('lm').hidden=L.length<=lim;$('lm').textContent=`더 보기 (${Math.min(lim,L.length)}/${L.length.toLocaleString('ko')})`;
 }
 const again=()=>{lim=30;list()};
@@ -536,8 +544,30 @@ function deals(){
 }
 function period(){
  for(const b of $('per').children)b.setAttribute('aria-pressed',b.dataset.m==per);
- csel='';
- chart();deals();
+ csel='';vsel=null;
+ chart();deals();vol();
+}
+// 거래량: 1년 이하는 달마다, 3년 이상은 분기마다 매매 건수를 센다. 최근 두 달은 신고가 더 들어올 수 있어 옅게 칠한다
+let vk='s',vsel=null,vb=[];
+function vol(){
+ for(const b of $('vk').children)b.setAttribute('aria-pressed',b.dataset.k==vk);
+ const src=vk=='a'?cur.all:cur.ds,mon=per<=12,key=d=>mon?d.slice(0,7):qkey(d),lag=back(2).slice(0,7);
+ const k0=key(back(per-(mon?1:0))),c={};for(const d of src)if(key(d[0])>=k0)(c[key(d[0])]??=[0,0])[0]++,d[4]&&c[key(d[0])][1]++;
+ vb=[];for(let t=new Date(k0.slice(0,4),k0.slice(5,7)-1,1);;t.setMonth(t.getMonth()+(mon?1:3))){const d=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,0),k=mon?d:qkey(d+'-01');if(k>key(TO))break;vb.push({k,n:c[k]?.[0]||0,dir:c[k]?.[1]||0,lag:(mon?k:k.slice(0,4)+'-'+String(+k.slice(5)+2).padStart(2,0))>=lag})}
+ const s=$('vol'),W=s.clientWidth,L=34,R=8,T=14,B=26,H=170;if(!W)return;
+ const mx=Math.max(4,...vb.map(b=>b.n)),st=mx<=8?2:mx<=20?5:mx<=60?10:mx<=150?25:50,top=Math.ceil(mx/st)*st,y=v=>T+(1-v/top)*(H-T-B),bw=(W-L-R)/vb.length;
+ let h='';for(let v=0;v<=top;v+=st)h+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+ vb.forEach((b,i)=>{b.x=L+i*bw;h+=`<rect class="b${b.lag?' lag':''}${vsel==i?' on':''}" x="${b.x+bw*.15}" y="${y(b.n)}" width="${Math.max(1,bw*.7)}" height="${y(0)-y(b.n)}" rx="${Math.min(3,bw*.2)}"/>`;
+  const lab=mon?(per==6||+b.k.slice(5)%3==1)&&(+b.k.slice(5)+'월'):b.k.slice(5)=='01'&&(per>36?(+b.k.slice(0,4)%2==0)&&"'"+b.k.slice(2,4):b.k.slice(0,4)+'년');
+  if(lab)h+=`<text x="${b.x+bw/2}" y="${H-8}" text-anchor="middle">${lab}</text>`});
+ s.innerHTML=h;vshow();
+ const n=(a,b)=>src.filter(d=>d[0]>=a&&d[0]<=b).length,a3=n(back(3),TO),b3=n(back(15),TO.slice(0,4)-1+TO.slice(4)); // 올해와 작년의 같은 날짜 구간
+ $('vn').textContent=`${vk=='a'?'단지 전체':'전용 '+m2+'㎡'}의 매매 신고 건수예요(직거래 포함). ${+back(3).slice(5,7)}월 1일부터 지금까지 ${a3}건으로, 작년 같은 기간(${b3}건)`+(b3?(a3==b3?'과 같아요.':`보다 ${Math.abs(Math.round((a3/b3-1)*100))}% ${a3>b3?'많아요':'적어요'}.`):'에는 거래가 없었어요.')+' 옅은 막대는 아직 신고가 더 들어올 수 있는 최근 기간이에요.';
+}
+function vshow(){
+ const b=vb[vsel??vb.length-1];if(!b){$('vread').innerHTML='';return}
+ $('vol').querySelectorAll('rect.b').forEach((r,i)=>r.classList.toggle('on',i===vsel));
+ $('vread').innerHTML=`<h3>${per<=12?ym(b.k+'-01'):qname(b.k)}<small>${vsel==null?'막대를 누르면 그때 거래량이 나와요':b.lag?'신고가 더 들어올 수 있어요':''}</small></h3><div><b>${b.n.toLocaleString('ko')}건</b>${b.dir?` <span class="note">직거래 ${b.dir}건 포함</span>`:''}</div>`;
 }
 function size(){
  const S=cur.s.find(r=>r.m2==m2);cur.sr=S.sr;cur.ds=cur.all.filter(d=>Math.floor(d[1])==m2);cur.rd=(cur.rent?.d||[]).filter(d=>Math.floor(d[1])==m2);cur.rq=cur.rent?.q[m2]||[];show=20;
@@ -576,6 +606,9 @@ async function route(){
  }catch(e){console.error(e);delete cache[a.dc];if(t==ticket)$('read').textContent='거래를 불러오지 못했어요. 새로고침해 주세요.'}
 }
 $('sz').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&cur){m2=+b.dataset.m;history.replaceState(null,'','#a-'+encodeURIComponent(cur.id)+'-'+m2);size()}});
+$('vk').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&cur?.ds){vk=b.dataset.k;vsel=null;vol()}});
+$('vol').addEventListener('click',e=>{const r=$('vol').getBoundingClientRect(),x=e.clientX-r.left,i=vb.findIndex(b=>x>=b.x&&x<b.x+(vb[1]?vb[1].x-vb[0].x:1e9));if(i>=0){vsel=vsel===i?null:i;vshow()}});
+$('vol').addEventListener('keydown',e=>{if(!/Arrow(Left|Right)/.test(e.key)||!vb.length)return;e.preventDefault();vsel=Math.max(0,Math.min(vb.length-1,(vsel??vb.length)+(e.key=='ArrowRight'?1:-1)));vshow()});
 $('per').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&cur?.ds){per=+b.dataset.m;show=20;period()}});
 $('more').addEventListener('click',()=>{show+=50;deals()});
 $('kd').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&cur?.ds){kd=b.dataset.k;show=20;deals()}});
