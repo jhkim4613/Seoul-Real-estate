@@ -191,11 +191,19 @@ def main():
                 if i in keep:
                     deals[i] = [d for d in ds if d[0] < start]
 
+    skip = set()   # 처음 받다가 실패한 곳: 이번에는 빼고 다음 실행 때 처음부터 다시
+
     def job(a):
+        if a[0] in skip:
+            return a, []
         try:
             return a, [r for r in (parse(a[0], it) for it in fetch(key, SALE, *a)) if r]
         except Fail as e:
-            stop(str(e))
+            if a[0] in have:
+                stop(str(e))
+            print(f"  {GU[a[0]]}: 이번에는 건너뜁니다 ({e})", flush=True)
+            skip.add(a[0])
+            return a, []
 
     def load(p):
         try:
@@ -216,6 +224,10 @@ def main():
                     info[i] = [name, dc, built]
             if n % 60 == 0:
                 print(f"  {n}/{len(jobs)}", flush=True)
+    if skip:
+        GU = {g: n for g, n in GU.items() if g not in skip}
+        for i in [i for i in info if info[i][1][:5] in skip]:
+            del info[i], deals[i]
     for g in GU:
         if not count[g] and not rebuild:
             stop(f"{GU[g]} 거래가 한 건도 없습니다. 기존 자료를 그대로 둡니다.")
