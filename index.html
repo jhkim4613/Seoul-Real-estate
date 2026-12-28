@@ -332,7 +332,7 @@ function map(){
  const vs=[...GV.values()].map(v=>v[gmk]).filter(v=>v!=null),lo=Math.min(...vs),hi=Math.max(...vs);
  let svg='',lb='';const sc=$('mapw').clientWidth/M.w,short=n=>n.split(' ').at(-1).replace(/(.+)[시군구]$/,'$1');
  if(M.other)svg+=`<path d="${M.other.d}" fill="#eceef2" data-other="1" style="cursor:pointer"><title>${M.other.n}으로 가기</title></path>`,lb+=`<div class="lb l" style="left:${M.other.x/M.w*100}%;top:${M.other.y/M.h*100}%;color:var(--soft)">${M.other.n}</div>`;
- for(const[id,g]of Object.entries(M.gu)){const v=GV.get(id);if(!v){svg+=`<path d="${g.d}" fill="#eceef2"><title>${esc(g.n)}: 자료를 모으는 중이에요</title></path>`;continue} // 아직 받지 않은 곳const[c,dark]=shade(v[gmk],lo,hi),rp=g.r==null?99:g.r*sc; // 좁은 곳은 값이나 이름을 뺀다 (누르면 아래에 나옴)
+ for(const[id,g]of Object.entries(M.gu)){const v=GV.get(id);if(!v){svg+=`<path d="${g.d}" fill="#eceef2"><title>${esc(g.n)}: 자료를 모으는 중이에요</title></path>`;continue} const[c,dark]=shade(v[gmk],lo,hi),rp=g.r==null?99:g.r*sc; // 좁은 곳은 값이나 이름을 뺀다 (누르면 아래에 나옴)
   svg+=`<path d="${g.d}" fill="${c}" data-g="${id}" class="${id==gu?'on':''}"><title>${esc(g.n)} ${v[gmk]==null?'자료 없음':fmt[gmk](v[gmk])}</title></path>`;
   if(rp>=7)lb+=`<div class="lb ${dark?'d':'l'}${rp<14?' s':''}" style="left:${g.x/M.w*100}%;top:${g.y/M.h*100}%">${esc(short(g.n))}${rp>=14?`<small>${v[gmk]==null?'−':fmt[gmk](v[gmk])}</small>`:''}</div>`}
  if(gu&&M.gu[gu])svg+=`<path d="${M.gu[gu].d}" fill="none" stroke="#191f28" stroke-width="3.2" pointer-events="none"/>`; // 고른 구 테두리를 맨 위에
