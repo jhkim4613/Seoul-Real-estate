@@ -25,6 +25,7 @@ jobs:
       contents: write
     strategy:
       fail-fast: false
+      max-parallel: 1     # 국토부 서버에 한꺼번에 몰리지 않게 서울, 경기 차례로
       matrix:
         region: [seoul, gg]
     steps:
