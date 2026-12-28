@@ -1,4 +1,5 @@
-"""국토교통부 실거래가에서 아래 GU 에 적은 구의 아파트 매매와 전세를 모두 받아 data/ 에 저장합니다.
+"""국토교통부 실거래가에서 아래 REGIONS 에 적은 지역(환경변수 REGION, 기본 서울)의 아파트 매매와 전세를 받아 저장합니다.
+서울은 data/, 경기는 data/gg/ 아래에 같은 모양으로 둡니다.
   data/index.json          단지 목록과 평형별 요약 (첫 화면용)
   data/<구>-<동>.json       동별 매매 전체 (단지 화면용)
   data/rent/<구>-<동>.json  동별 전세: 분기별 중간값과 최근 1년 남짓의 계약
@@ -12,13 +13,29 @@ from statistics import median
 
 BASE = os.environ.get("API_BASE") or "https://apis.data.go.kr/1613000/"
 SALE, RENT = "RTMSDataSvcAptTradeDev/getRTMSDataSvcAptTradeDev", "RTMSDataSvcAptRent/getRTMSDataSvcAptRent"
-# 구를 늘리려면 여기에 추가. 새로 넣은 구만 다음 실행 때 10년 치를 받습니다
-GU = {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구",
+# 지역별 시군구. 늘리려면 여기에 추가하면 새로 넣은 곳만 다음 실행 때 10년 치를 받습니다.
+# 부천(2024)과 화성(2026)처럼 구가 새로 생긴 곳은 국토부가 예전 거래도 새 구 코드로 내주므로 새 코드만 적습니다.
+REGIONS = {
+    "seoul": {"out": "data", "gu": {"11650": "서초구", "11680": "강남구", "11710": "송파구", "11440": "마포구", "11170": "용산구", "11200": "성동구",
       "11590": "동작구", "11560": "영등포구", "11290": "성북구",
       "11740": "강동구", "11215": "광진구", "11470": "양천구", "11500": "강서구", "11410": "서대문구",
       "11140": "중구", "11110": "종로구", "11230": "동대문구", "11620": "관악구", "11530": "구로구",
-      "11380": "은평구", "11350": "노원구", "11260": "중랑구", "11545": "금천구", "11320": "도봉구", "11305": "강북구"}
-OUT = "data"
+      "11380": "은평구", "11350": "노원구", "11260": "중랑구", "11545": "금천구", "11320": "도봉구", "11305": "강북구"}},
+    "gg": {"out": "data/gg", "gu": {
+        "41111": "수원시 장안구", "41113": "수원시 권선구", "41115": "수원시 팔달구", "41117": "수원시 영통구",
+        "41131": "성남시 수정구", "41133": "성남시 중원구", "41135": "성남시 분당구", "41150": "의정부시",
+        "41171": "안양시 만안구", "41173": "안양시 동안구", "41192": "부천시 원미구", "41194": "부천시 소사구", "41196": "부천시 오정구",
+        "41210": "광명시", "41220": "평택시", "41250": "동두천시", "41271": "안산시 상록구", "41273": "안산시 단원구",
+        "41281": "고양시 덕양구", "41285": "고양시 일산동구", "41287": "고양시 일산서구", "41290": "과천시", "41310": "구리시",
+        "41360": "남양주시", "41370": "오산시", "41390": "시흥시", "41410": "군포시", "41430": "의왕시", "41450": "하남시",
+        "41461": "용인시 처인구", "41463": "용인시 기흥구", "41465": "용인시 수지구", "41480": "파주시", "41500": "이천시",
+        "41550": "안성시", "41570": "김포시", "41591": "화성시 만세구", "41593": "화성시 효행구", "41595": "화성시 병점구",
+        "41597": "화성시 동탄구", "41610": "광주시", "41630": "양주시", "41650": "포천시", "41670": "여주시",
+        "41800": "연천군", "41820": "가평군", "41830": "양평군"}},
+}
+REGION = os.environ.get("REGION") or "seoul"
+GU, OUT = REGIONS[REGION]["gu"], REGIONS[REGION]["out"]
+NEW_MAX = int(os.environ.get("NEW_MAX") or 0)   # 한 번에 새로 받을 시군구 수 (0이면 제한 없음). 처음 받을 때 나눠 받기용
 YEARS = 10       # 보관할 기간
 RENT_MINUTES = float(os.environ.get("RENT_MINUTES") or 30)   # 한 번 실행할 때 전세 자료에 쓸 시간
 AGAIN = 13       # 매일 다시 받는 최근 개월 수 (늦은 신고와 취소 반영)
@@ -128,6 +145,7 @@ J = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
 
 
 def main():
+    global GU
     rebuild = "--rebuild" in sys.argv
     key = os.environ.get("DATA_GO_KR_KEY", "").strip()
     if not key and not rebuild:
@@ -146,10 +164,16 @@ def main():
     recent = months(today, AGAIN)
     redo = old.get("since", "999999") > need[0]               # 보관 기간을 늘렸거나 첫 실행
     have = set() if redo else {g["id"] for g in old.get("gu", [])}
+    new = [g for g in GU if g not in have]
+    if NEW_MAX and len(new) > NEW_MAX:          # 나머지는 다음 실행 때
+        print(f"새로 받을 곳 {len(new)}곳 중 {NEW_MAX}곳만 이번에 받습니다.")
+        GU = {g: n for g, n in GU.items() if g in have or g in new[:NEW_MAX]}
+    if rebuild:
+        GU = {g: n for g, n in GU.items() if g in have}
     plan = {g: recent if g in have else need for g in GU}      # 구별로 받을 달
     if rebuild:
-        if have != set(GU):
-            stop("저장되지 않은 구가 있습니다. --rebuild 없이 실행하세요.")
+        if not GU:
+            stop("저장된 자료가 없습니다. --rebuild 없이 실행하세요.")
         plan = {g: [] for g in GU}
         today = dt.date.fromisoformat(old["updated"])
     for g in GU:
@@ -336,6 +360,7 @@ def main():
     dump(f"{OUT}/rent_reach.json", J(reach) + "\n")
     dump(f"{OUT}/lots.json", "{\n" + ",\n".join(f"{J(i)}:{J(lots[i])}" for i in sorted(lots) if i in info) + "\n}\n")
     since = old["since"] if have else need[0]
+    os.makedirs(OUT, exist_ok=True)
     dump(f"{OUT}/index.json", '{"updated":"%s","since":"%s",\n"gu":%s,\n"dongs":%s,\n"apts":[\n%s\n]}\n' % (
         today.isoformat(), since, J(gus), J({k: dongs[k] for k in sorted(by_dong)}), ",\n".join(J(a) for a in apts)))
     for g in GU:

@@ -7,7 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
 URL = "https://apis.data.go.kr/1613000/BldRgstHubService/getBrExposPubuseAreaInfo"
-OUT = "data/supply.json"
+BASE = {"seoul": "data", "gg": "data/gg"}[os.environ.get("REGION") or "seoul"]   # update.py 의 REGIONS 와 같게
+OUT = f"{BASE}/supply.json"
 CALLS = int(os.environ.get("SUPPLY_CALLS") or 3000)      # 한 번 실행할 때 최대 조회 수
 MINUTES = float(os.environ.get("SUPPLY_MINUTES") or 45)  # 최대 실행 시간
 AGAIN = 180                                              # 못 구한 단지를 다시 찾아볼 때까지 며칠
@@ -104,8 +105,8 @@ def main():
     key = urllib.parse.unquote(key) if "%" in key else key
     if not key:
         sys.exit("DATA_GO_KR_KEY 가 비어 있습니다.")
-    idx = json.load(open("data/index.json", encoding="utf-8"))
-    lots = json.load(open("data/lots.json", encoding="utf-8"))
+    idx = json.load(open(f"{BASE}/index.json", encoding="utf-8"))
+    lots = json.load(open(f"{BASE}/lots.json", encoding="utf-8"))
     try:
         done = json.load(open(OUT, encoding="utf-8"))
     except (OSError, ValueError):
@@ -113,7 +114,7 @@ def main():
     today = dt.date.fromisoformat(idx["updated"])
     old = (today - dt.timedelta(days=AGAIN)).isoformat()
     areas = {}
-    for p in glob.glob("data/[0-9]*-[0-9]*.json"):
+    for p in glob.glob(f"{BASE}/[0-9]*-[0-9]*.json"):
         for i, ds in json.load(open(p, encoding="utf-8")).items():
             areas[i] = {d[1] for d in ds}
     todo = [a for a in idx["apts"] if a[0] in lots and (a[0] not in done or not done[a[0]]["r"] and done[a[0]]["d"] < old)]

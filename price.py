@@ -137,18 +137,24 @@ def main():
     key = urllib.parse.unquote(key) if "%" in key else key
     if not key:
         sys.exit("DATA_GO_KR_KEY 가 비어 있습니다.")
-    idx = json.load(open("data/index.json", encoding="utf-8"))
-    lots = json.load(open("data/lots.json", encoding="utf-8"))
+    # 서울(data)과 경기(data/gg)를 한 목록으로. 단지 id 가 겹치지 않아서 결과는 data/price 한 곳에 둔다
+    apts, lots, base = [], {}, {}
+    for b in ("data", "data/gg"):
+        if os.path.exists(f"{b}/index.json"):
+            for a in json.load(open(f"{b}/index.json", encoding="utf-8"))["apts"]:
+                apts.append(a)
+                base[a[0]] = b
+            lots.update(json.load(open(f"{b}/lots.json", encoding="utf-8")))
     os.makedirs(OUT, exist_ok=True)
-    todo = [a for a in idx["apts"] if a[0] in lots and not os.path.exists(f"{OUT}/{a[0]}.json")]
+    todo = [a for a in apts if a[0] in lots and not os.path.exists(f"{OUT}/{a[0]}.json")]
     todo.sort(key=lambda a: -sum(s[1] for s in a[4]))       # 거래 많은 단지부터
     print(f"남은 단지 {len(todo)}곳", flush=True)
     todo = todo[PART::PARTS]
     if not todo:
         return
     areas = {}
-    for d in {a[2] for a in todo}:
-        for i, ds in json.load(open(f"data/{d}.json", encoding="utf-8")).items():
+    for b, d in {(base[a[0]], a[2]) for a in todo}:
+        for i, ds in json.load(open(f"{b}/{d}.json", encoding="utf-8")).items():
             areas[i] = {x[1] for x in ds}
     halt, n = [], collections.Counter()
 

@@ -17,23 +17,30 @@ concurrency:
   group: site-${{ github.ref_name }}
 
 jobs:
-  data:
+  data:   # 서울(data/)과 경기(data/gg/)를 따로 받는다
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
       contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        region: [seoul, gg]
     steps:
       - uses: actions/checkout@v6
       - name: 국토부에서 새 거래 받기
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
           SKIP_IF_TODAY: ${{ (github.event.schedule == '47 1 * * *' || inputs.only_supply) && '1' || '' }}
+          REGION: ${{ matrix.region }}
+          NEW_MAX: 16     # 처음 받는 시군구는 한 번에 16곳까지 (시간 제한 때문에), 나머지는 다음 실행 때
         run: python3 -u update.py
       - name: 공급면적 이어서 모으기
         continue-on-error: true
         env:
           DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+          REGION: ${{ matrix.region }}
         run: python3 -u supply.py && python3 update.py --rebuild
       - name: 바뀐 자료 저장
         run: |
@@ -41,14 +48,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A data
           git diff --cached --quiet && exit 0
-          git commit -qm "시세 업데이트"
+          git commit -qm "시세 업데이트 (${{ matrix.region }})"
           # 공시가격 수집이 그사이 먼저 저장했을 수 있어서, 받아서 합친 뒤 다시 올린다
           for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep $((RANDOM % 8 + 3)); done
           exit 1
 
   site:   # 공개 사이트에는 main 만 올라갑니다
     needs: data
-    if: ${{ !cancelled() && needs.data.result != 'failure' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}   # 한 지역이 실패해도 받은 만큼은 올린다
     runs-on: ubuntu-latest
     permissions:
       contents: read
