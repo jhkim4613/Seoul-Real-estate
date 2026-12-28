@@ -276,7 +276,7 @@ if(location.hash=='#gg'||location.hash=='#seoul')history.replaceState(null,'',lo
 for(const b of $('rg').children)b.setAttribute('aria-pressed',b.dataset.r==REG);
 $('rg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.r==REG)return;try{localStorage.setItem('region',b.dataset.r)}catch(e){}location.replace(location.pathname+location.search+'#'+b.dataset.r);location.reload()});
 $('rgn').textContent=RG.title||RG.name;if(REG=='gg')$('gt').textContent='시군구별로 이만큼 움직였어요';document.title=RG.name+' 아파트 시세';document.querySelectorAll('.uw').forEach(e=>e.textContent=RG.uw);
-$('gmap').setAttribute('aria-label',RG.name+' 지도. 누르면 시세가 나와요');$('banpo').hidden=REG!='seoul';
+$('gmap').setAttribute('aria-label',RG.name+' 지도. 누르면 시세가 나와요');if(REG=='gg')$('mapw').style.maxWidth='520px';$('banpo').hidden=REG!='seoul';
 get(RG.base+'index.json').then(start).catch(e=>{console.error(e);$('lead').textContent='자료를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.'});
 
 function start(D){
@@ -332,7 +332,7 @@ function map(){
  const vs=[...GV.values()].map(v=>v[gmk]).filter(v=>v!=null),lo=Math.min(...vs),hi=Math.max(...vs);
  let svg='',lb='';const sc=$('mapw').clientWidth/M.w,short=n=>n.split(' ').at(-1).replace(/(.+)[시군구]$/,'$1');
  if(M.other)svg+=`<path d="${M.other.d}" fill="#eceef2" data-other="1" style="cursor:pointer"><title>${M.other.n}으로 가기</title></path>`,lb+=`<div class="lb l" style="left:${M.other.x/M.w*100}%;top:${M.other.y/M.h*100}%;color:var(--soft)">${M.other.n}</div>`;
- for(const[id,g]of Object.entries(M.gu)){const v=GV.get(id);if(!v)continue;const[c,dark]=shade(v[gmk],lo,hi),rp=g.r==null?99:g.r*sc; // 좁은 곳은 값이나 이름을 뺀다 (누르면 아래에 나옴)
+ for(const[id,g]of Object.entries(M.gu)){const v=GV.get(id);if(!v){svg+=`<path d="${g.d}" fill="#eceef2"><title>${esc(g.n)}: 자료를 모으는 중이에요</title></path>`;continue} // 아직 받지 않은 곳const[c,dark]=shade(v[gmk],lo,hi),rp=g.r==null?99:g.r*sc; // 좁은 곳은 값이나 이름을 뺀다 (누르면 아래에 나옴)
   svg+=`<path d="${g.d}" fill="${c}" data-g="${id}" class="${id==gu?'on':''}"><title>${esc(g.n)} ${v[gmk]==null?'자료 없음':fmt[gmk](v[gmk])}</title></path>`;
   if(rp>=7)lb+=`<div class="lb ${dark?'d':'l'}${rp<14?' s':''}" style="left:${g.x/M.w*100}%;top:${g.y/M.h*100}%">${esc(short(g.n))}${rp>=14?`<small>${v[gmk]==null?'−':fmt[gmk](v[gmk])}</small>`:''}</div>`}
  if(gu&&M.gu[gu])svg+=`<path d="${M.gu[gu].d}" fill="none" stroke="#191f28" stroke-width="3.2" pointer-events="none"/>`; // 고른 구 테두리를 맨 위에
@@ -341,7 +341,7 @@ function map(){
  for(const b of $('gm').children)b.setAttribute('aria-pressed',b.dataset.m==gmk);
  const L=gmk=='r'?[shade(-Math.max(-lo,hi),lo,hi)[0],'#f4f5f7',shade(Math.max(-lo,hi),lo,hi)[0]]:[shade(lo,lo,hi)[0],shade(hi,lo,hi)[0]];
  $('mleg').innerHTML=`<span>${fmt[gmk](gmk=='r'?-Math.max(-lo,hi):lo)}</span><i style="background:linear-gradient(90deg,${L.join(',')})"></i><span>${fmt[gmk](gmk=='r'?Math.max(-lo,hi):hi)}</span>`;
- $('mnote').textContent=gmk=='v'?`${ym(back(3))}부터 신고된 매매 건수예요. 새 단지가 한꺼번에 넘기는 물량이 섞이지 않게 직거래는 뺐고, 최근 한 달은 신고가 더 들어올 수 있어요. 구마다 아파트 수가 달라서 많고 적음은 규모 차이도 함께 반영돼요.`:'';
+ $('mnote').textContent=(GV.size<Object.keys(M.gu).length?`회색은 아직 자료를 모으는 중인 곳이에요(${Object.keys(M.gu).length-GV.size}곳). `:'')+(gmk=='v'?`${ym(back(3))}부터 신고된 매매 건수예요. 새 단지가 한꺼번에 넘기는 물량이 섞이지 않게 직거래는 뺐고, 최근 한 달은 신고가 더 들어올 수 있어요. 구마다 아파트 수가 달라서 많고 적음은 규모 차이도 함께 반영돼요.`:'');
  info();
 }
 function info(){
